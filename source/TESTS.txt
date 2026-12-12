@@ -1,0 +1,140 @@
+﻿OXP3 Smart Boost 0.6.3 x64
+Windows .NET Framework 4.8 대상 컴파일 및 PE 메타데이터 검사 완료.
+아래 118개 PASS는 Linux 환경에서 실행한 코드 검사 및 모의 시험 결과입니다.
+실기 OXP3, Windows 전원 정책 적용, 제조사 앱, 실시간 HWiNFO 연결 및 온도·FPS는 검증하지 못했습니다.
+BENCH는 가속된 반복 시험입니다. CPU 점유율과 메모리는 기기에서 진단 화면으로 확인하세요.
+모의 시험에서 제외한 WinForms가 SchemeWatch.Start를 설정하므로 시험 전용 컴파일에서 CS0649가 나타납니다.
+배포용 빌드는 경고 없이 완료했습니다.
+
+재현 조건
+https://github.com/TamamoOfficial/dsh-agent-hardware-sensors/blob/main/docs/hwinfo-sensor-format.md
+공개된 HWiS v2.1 규격(26개 센서, 320개 항목, 392/460바이트)에 CPU Package 표본을 합성했습니다.
+0.6.2 판독 결과는 HWiNFO 형식 미지원, 0.6.3 판독 결과는 78°C입니다.
+원본 장치의 헤더를 수집한 것은 아닙니다.
+
+OXP3Boost.exe SHA-256  f1bc994535e1f7c2c6da4d4eddc599f7d6a8b429bcd2855d5c2029b5e24bd34a
+
+PASS Steam shortcut exits immediately after delivering settings request
+PASS FC27 requests ON
+PASS active/unknown game prevents process exit
+PASS OFF only after game absence verified
+PASS unfinished boost restoration blocks exit
+PASS own process may exit after confirmed OFF and idle interval
+PASS registered game also protects exit with monitoring disabled
+PASS in-progress quick test holds exit
+PASS cancel and resume discard old idle interval
+PASS no XInput, DirectInput, GameInput, raw input hooks or pad helper. DB code matched.
+0.6.3.0 Amd64
+advapi32.dll.RegNotifyChangeKeyValue kernel32.CloseHandle kernel32.dll.CreateToolhelp32Snapshot kernel32.dll.GetSystemCpuSetInformation kernel32.dll.K32GetProcessMemoryInfo kernel32.dll.LocalFree kernel32.dll.Process32FirstW kernel32.dll.Process32NextW kernel32.OpenProcess kernel32.QueryFullProcessImageName pdh.dll.PdhAddEnglishCounterW pdh.dll.PdhCloseQuery pdh.dll.PdhCollectQueryData pdh.dll.PdhGetFormattedCounterValue pdh.dll.PdhOpenQueryW powrprof.dll.CallNtPowerInformation powrprof.dll.PowerGetActiveScheme powrprof.dll.PowerReadACValueIndex powrprof.dll.PowerReadDCValueIndex powrprof.dll.PowerSetActiveScheme powrprof.dll.PowerWriteACValueIndex powrprof.dll.PowerWriteDCValueIndex user32.AllowSetForegroundWindow user32.EnumWindows user32.GetClassName user32.GetForegroundWindow user32.GetWindowText user32.GetWindowThreadProcessId user32.IsWindowVisible user32.PostMessage user32.PostThreadMessage user32.RegisterWindowMessage user32.SetProcessDpiAwarenessContext user32.ShowWindow winsqlite3.dll.sqlite3_busy_timeout winsqlite3.dll.sqlite3_changes winsqlite3.dll.sqlite3_close winsqlite3.dll.sqlite3_column_text16 winsqlite3.dll.sqlite3_finalize winsqlite3.dll.sqlite3_open_v2 winsqlite3.dll.sqlite3_prepare_v2 winsqlite3.dll.sqlite3_step
+PASS verified per-user login, non-elevated, no session id, battery startup, no timeout, no idle/network gate
+PASS repeat launch does not re-register
+PASS reject wrong account, old EXE, wrong trigger or action, timeout and battery restriction
+PASS upgrade repairs stale path
+PASS repair disabled task
+PASS opt out and repeated opt out
+PASS access denied visible to fallback
+PASS incorrect readback not marked successful
+PASS migrate exact v0.6.2 Run value only
+PASS 1000 simulated cycles: login, show, button, title minimize, X, direct minimize, stale signals, hidden restore, shell show, explicit reopen; exit and upgrade.
+PASS read current panel source OFF
+PASS readers see previous committed state until power step completes
+PASS committed ON available to next panel reader
+PASS power failure rolls DB back
+PASS game-state change before write preserves row
+PASS game starts during OFF rolls back pending DB write
+PASS OFF available after final exit
+PASS multi rejected before touching power
+PASS invalid rejected before touching power
+PASS version rejected before touching power
+PASS trigger rejected before touching power
+PASS text rejected before touching power
+PASS locked rejected before touching power
+PASS missing rejected before touching power
+PASS nocolumn rejected before touching power
+PASS empty rejected before touching power
+PASS no empty OEM database created
+PASS battery, TDP, Intel PL2 and game presets preserved
+boost063/Thermal.cs(169,25): warning CS0649: Field 'SchemeWatch.Start' is never assigned to, and will always have its default value null
+PASS upgrade / existing registrations become Smart
+PASS persist per-path Full
+PASS Full wins simultaneous games
+PASS Full exits to Smart
+PASS inaccessible Full path holds state
+PASS both closed
+PASS Full to Smart clears override
+PASS Windows CPU set records / physical cores
+PASS G3E 12+2 labels and logical IDs
+PASS reject invalid samples and unknown nominal clocks
+PASS first collection is a warm-up
+PASS native fixture / turbo > 100% and separate nominal clocks
+PASS reject invalid PDH status
+PASS segment reset discards mixed interval
+PASS Smart / preserve stricter battery cap
+PASS display AC and DC cap independently
+PASS record AC reset with old and observed caps
+PASS one incident across repeated checks
+PASS DC change during open incident
+PASS count only verified recovery once
+PASS separate repeat counted
+PASS missing data is not successful recovery
+PASS detect reset by OEM
+PASS restore both AC/DC on Full
+PASS power scheme change cleans inactive plan
+PASS DB locked still releases caps / durable OFF
+PASS rollback across 7 different partial write failures
+PASS interrupt after journal save
+PASS restart restores pre-Smart caps
+PASS dual class variant
+PASS two classes with shared P and E
+PASS missing class 2 key -> common cap
+PASS unknown mapping -> common cap
+PASS no supported keys never silently activates Full
+HWiS raw header: CPU Package temp=78
+PASS HWiS raw bytes, v2.1 26 sensors 320 entries, last package
+PASS raw sample enters reduced stage
+PASS closed provider cannot lift caps
+PASS reconnect with fresh 75 sample restores
+PASS reject truncated header
+PASS HWiNFO SM2 variable strides / CPU Package
+PASS HWiNFO SM2 v2 UTF-8 extended header stride
+PASS ignore stale temperature
+PASS ignore corrupted range
+PASS F to C
+PASS exclude GPU sensor
+PASS extended version with compatible packed prefix
+PASS reject unknown signature
+PASS reject overlapping sections
+PASS reject future poll
+PASS reject NaN
+PASS reject invalid temperature unit
+PASS UTF8 celsius glyph even if ANSI is unreadable
+PASS 77.99 stays normal
+PASS 78.00 reduces ceiling
+PASS hysteresis holds reduced cap
+PASS missing reading keeps last stage
+PASS duplicate poll does not restore
+PASS 75.00 immediately restores
+PASS renewed heat and 80 C count
+PASS 17 repeated 4600 MHz DC overrides repaired, normal and reduced, respecting pre-existing 2900
+PASS no policy rewrite for an unchanged thermal stage
+PASS two-group heat stage always boosted
+PASS OEM reset repair while warm
+PASS restore 3000/2000 respecting prior ceilings
+PASS Full unaffected by temperature override
+PASS quit while warm restores originals
+PASS 3 groups preserve LP E at 1500
+PASS no unrelated or stale FPS
+PASS correct published frame interval
+PASS single idle snapshot
+PASS full wins with 300 process entries
+PASS smart identified in same scan
+PASS CPU usage normalization
+PASS battery 4600/4600 to 3000/2000
+PASS battery 4600/4600 to 2800/1800
+BENCH idle passes=3000 CPUms=40 elapsedMs=33 managedBytesPerPass=10826 retainedDelta=5552 workingSet=57331712
+PASS no Windows power writes or reactivation during stable loop 0
+PASS one scan per round, 4 games, mode 0
+BENCH active passes=3000 CPUms=100 elapsedMs=95 managedBytesPerPass=21197 retainedDelta=0 workingSet=53661696
+PASS no Windows power writes or reactivation during stable loop 1
+PASS one scan per round, 4 games, mode 1
+PASS no outstanding work
