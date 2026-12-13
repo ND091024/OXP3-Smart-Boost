@@ -4,8 +4,8 @@
 
 [한국어](README.md) · **English** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **Documentation update · 2026-12-13**  
-> The overview and setup guide are now available in eight languages. The app interface and downloads are unchanged.
+> **v0.6.4 · 2026-12-13**  
+> The app now supports 8 languages. It follows Windows by default. Change the language in the selector at the top of Settings, then exit fully and reopen.
 
 # OXP3 Smart Boost
 
@@ -17,13 +17,13 @@ Turns CPU boost on for registered games. When the last one exits, the app disabl
 > [!WARNING]
 > **You are responsible for installing and using this software.** This is an unofficial utility. Back up your data and settings first.
 
-**[Download · v0.6.3 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.3.zip)** · [Full guide · 한국어](README.txt)
+**[Download · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.4.zip)** · [Full guide · 한국어](README.txt)
 
 ## Getting started
 
 1. Before upgrading, close your games, wait for OFF and exit the previous version. Extract the ZIP and run `OXP3Boost.exe`.
 2. Add the game EXE. Smart is the default. Choose Full per game to remove the extra limits imposed by the app.
-3. For thermal control, enable HWiNFO sensors and Shared Memory Support. Check CPU Package under `코어 클럭 · 진단`.
+3. For thermal control, enable HWiNFO sensors and Shared Memory Support. Check CPU Package under `Clocks and diagnostics`.
 
 ## How it works
 

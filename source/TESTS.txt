@@ -1,4 +1,6 @@
-﻿OXP3 Smart Boost 0.6.3 x64
+﻿0.6.4 · x64 build and language persistence checks (8 locales, Auto and English fallback) passed on Mono. Windows and OXP3 not tested. Prior version results follow.
+
+OXP3 Smart Boost 0.6.3 x64
 Windows .NET Framework 4.8 대상 컴파일 및 PE 메타데이터 검사 완료.
 아래 118개 PASS는 Linux 환경에서 실행한 코드 검사 및 모의 시험 결과입니다.
 실기 OXP3, Windows 전원 정책 적용, 제조사 앱, 실시간 HWiNFO 연결 및 온도·FPS는 검증하지 못했습니다.

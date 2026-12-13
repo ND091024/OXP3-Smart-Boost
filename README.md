@@ -4,8 +4,8 @@
 
 **한국어** · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **문서 업데이트 · 2026-12-13**  
-> 앱 소개와 시작 안내를 8개 언어로 제공합니다. 앱 화면과 설치 파일은 그대로입니다.
+> **v0.6.4 · 2026-12-13**  
+> 앱 화면이 8개 언어를 지원합니다. 기본값은 Windows 표시 언어입니다. 설정 화면 상단에서 변경한 뒤 앱을 완전히 종료하고 다시 실행하세요.
 
 # OXP3 Smart Boost
 
@@ -24,7 +24,7 @@ ONEXPLAYER 3에서 등록한 게임을 실행하면 CPU 부스트를 켜고, 마
 >
 > 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
 
-**[v0.6.3 ZIP 다운로드 · OXP3 전용](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.3.zip)** · [설치 및 사용 설명서](README.txt) · [검증 기록](source/TESTS.txt)
+**[v0.6.4 ZIP 다운로드 · OXP3 전용](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.4.zip)** · [설치 및 사용 설명서](README.txt) · [검증 기록](source/TESTS.txt)
 
 ## 시작하기
 

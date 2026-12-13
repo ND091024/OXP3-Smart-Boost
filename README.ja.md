@@ -4,8 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · **日本語** · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **ドキュメント更新 · 2026-12-13**  
-> アプリの紹介と導入ガイドが8言語に対応しました。アプリの表示言語と配布ファイルに変更はありません。
+> **v0.6.4 · 2026-12-13**  
+> アプリが8言語に対応しました。既定は Windows の表示言語です。設定画面上部で変更後、アプリを完全に終了して再起動してください。
 
 # OXP3 Smart Boost
 
@@ -17,13 +17,13 @@
 > [!WARNING]
 > **インストールと使用はご自身の責任で行ってください。** 非公式ツールです。事前にデータと設定をバックアップしてください。
 
-**[ダウンロード · v0.6.3 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.3.zip)** · [詳細ガイド · 한국어](README.txt)
+**[ダウンロード · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.4.zip)** · [詳細ガイド · 한국어](README.txt)
 
 ## 導入手順
 
 1. 更新時はゲームを終了し、OFF を確認して旧版を終了します。ZIP を展開して `OXP3Boost.exe` を起動します。
 2. ゲームの EXE を登録します。既定は Smart です。ゲームごとに Full を選ぶとアプリ独自の上限を解除できます。
-3. 温度連動には HWiNFO のセンサーと Shared Memory Support を有効にし、`코어 클럭 · 진단` で CPU Package を確認します。
+3. 温度連動には HWiNFO のセンサーと Shared Memory Support を有効にし、`クロックと診断` で CPU Package を確認します。
 
 ## 動作の仕組み
 

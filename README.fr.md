@@ -4,8 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · **Français**
 
-> **Mise à jour de la documentation · 2026-12-13**  
-> La présentation et le guide de démarrage sont disponibles en huit langues. L’interface et les fichiers à télécharger restent inchangés.
+> **v0.6.4 · 2026-12-13**  
+> L’application prend en charge 8 langues et suit Windows par défaut. Modifiez la langue dans le sélecteur en haut des paramètres, quittez complètement l’application et relancez-la.
 
 # OXP3 Smart Boost
 
@@ -17,13 +17,13 @@ Active le boost CPU pour les jeux enregistrés. À la fermeture du dernier jeu, 
 > [!WARNING]
 > **Vous assumez la responsabilité de l’installation et de l’utilisation du logiciel.** Cet outil est indépendant. Sauvegardez vos données et vos réglages avant de commencer.
 
-**[Télécharger · v0.6.3 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.3.zip)** · [Guide complet · 한국어](README.txt)
+**[Télécharger · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.4.zip)** · [Guide complet · 한국어](README.txt)
 
 ## Premiers pas
 
 1. Avant la mise à jour, fermez les jeux, attendez OFF et quittez l’ancienne version. Décompressez le ZIP et lancez `OXP3Boost.exe`.
 2. Ajoutez le fichier EXE du jeu. Smart est sélectionné par défaut. Full retire les limites supplémentaires pour le jeu choisi.
-3. Activez les capteurs HWiNFO et Shared Memory Support. Vérifiez CPU Package dans `코어 클럭 · 진단`.
+3. Activez les capteurs HWiNFO et Shared Memory Support. Vérifiez CPU Package dans `Fréquences et diagnostic`.
 
 ## Fonctionnement
 

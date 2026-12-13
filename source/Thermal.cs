@@ -18,7 +18,7 @@ namespace OXP3Boost
         internal double? Temp,Fps;
         internal long Poll;
         internal uint FrameStamp;
-        internal string Status="HWiNFO 공유 꺼짐";
+        internal string Status=AppLang.T(199,"HWiNFO 공유 꺼짐");
         private static bool Range(long size,long offset,long stride,long count,int min)
         {
             return offset>=44 && stride>=min && stride<=16384 && count>0 && count<=16384 &&
@@ -49,7 +49,7 @@ namespace OXP3Boost
         }
         internal static GameMetrics Hwi(MemoryMappedViewAccessor a,long now)
         {
-            var r=new GameMetrics{Status="HWiNFO 헤더 짧음"};
+            var r=new GameMetrics{Status=AppLang.T(200,"HWiNFO 헤더 짧음")};
             if(a.Capacity<44){r.Layout=a.Capacity+" B";return r;}
             // Bytes 48 57 69 53 ('HWiS') are DWORD 0x53695748 on Windows.
             // Keep compatibility with the reversed signature from the earlier parser.
@@ -58,16 +58,16 @@ namespace OXP3Boost
             long so=a.ReadUInt32(20),ss=a.ReadUInt32(24),sc=a.ReadUInt32(28);
             long ro=a.ReadUInt32(32),rs=a.ReadUInt32(36),rc=a.ReadUInt32(40);
             r.Layout="SM2 "+sig.ToString("X8")+" v"+version+"."+revision+" · S "+so+"/"+ss+"×"+sc+" · R "+ro+"/"+rs+"×"+rc;
-            if(sig==0x44414544 || sig==0x44454144){r.Status="HWiNFO 센서 종료";return r;}
-            if(sig!=0x53695748 && sig!=0x48576953){r.Status="HWiNFO 서명 불일치";return r;}
-            if(version==0){r.Status="HWiNFO 초기화 대기";return r;}
-            if(sc==0 || rc==0){r.Status="HWiNFO 표본 대기";return r;}
+            if(sig==0x44414544 || sig==0x44454144){r.Status=AppLang.T(201,"HWiNFO 센서 종료");return r;}
+            if(sig!=0x53695748 && sig!=0x48576953){r.Status=AppLang.T(202,"HWiNFO 서명 불일치");return r;}
+            if(version==0){r.Status=AppLang.T(203,"HWiNFO 초기화 대기");return r;}
+            if(sc==0 || rc==0){r.Status=AppLang.T(204,"HWiNFO 표본 대기");return r;}
             // Validate the common packed prefix and variable array strides, including extensions.
             if(!Range(a.Capacity,so,ss,sc,264) || !Range(a.Capacity,ro,rs,rc,316) || so+ss*sc>ro){
-                r.Status="HWiNFO 배열 범위 오류";r.Layout+=" · "+a.Capacity+" B";return r;
+                r.Status=AppLang.T(205,"HWiNFO 배열 범위 오류");r.Layout+=" · "+a.Capacity+" B";return r;
             }
-            if(poll<now-7 || poll>now+2){r.Status="온도 갱신 지연";r.Layout+=" · poll "+poll+" / now "+now;return r;}
-            r.Status="CPU Package 없음";
+            if(poll<now-7 || poll>now+2){r.Status=AppLang.T(206,"온도 갱신 지연");r.Layout+=" · poll "+poll+" / now "+now;return r;}
+            r.Status=AppLang.T(207,"CPU Package 없음");
             double best=0;
             for(int i=0;i<rc;i++){
                 long pos=ro+rs*i;
@@ -78,14 +78,14 @@ namespace OXP3Boost
                 char unit=Unit(a,pos,rs);
                 double value=a.ReadDouble(pos+284);
                 if(unit=='F')value=(value-32)*5/9;
-                else if(unit!='C'){r.Status="CPU 온도 단위 미확인";continue;}
-                if(!(value>=5 && value<=115)){r.Status="CPU 온도 범위 오류";continue;}
+                else if(unit!='C'){r.Status=AppLang.T(208,"CPU 온도 단위 미확인");continue;}
+                if(!(value>=5 && value<=115)){r.Status=AppLang.T(209,"CPU 온도 범위 오류");continue;}
                 if(value>best)best=value;
             }
             if(poll!=a.ReadInt64(12) || a.ReadUInt32(0)!=sig || version!=a.ReadUInt32(4) ||
                 revision!=a.ReadUInt32(8) || so!=a.ReadUInt32(20) || ss!=a.ReadUInt32(24) || sc!=a.ReadUInt32(28) ||
                 ro!=a.ReadUInt32(32) || rs!=a.ReadUInt32(36) || rc!=a.ReadUInt32(40)){
-                r.Status="HWiNFO 갱신 중";return r;
+                r.Status=AppLang.T(210,"HWiNFO 갱신 중");return r;
             }
             if(best>0){r.Poll=poll;r.Temp=best;r.Status="CPU Package";}
             return r;
@@ -119,8 +119,8 @@ namespace OXP3Boost
             var r=new GameMetrics();
             try{
                 Shared(@"Global\HWiNFO_SENS_SM2",a=>r=Hwi(a,DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
-            }catch(FileNotFoundException){}catch(UnauthorizedAccessException){r.Status="HWiNFO 읽기 권한 없음";}
-            catch(Exception e){r.Status="온도 읽기 불가";r.Layout=e.GetType().Name;}
+            }catch(FileNotFoundException){}catch(UnauthorizedAccessException){r.Status=AppLang.T(211,"HWiNFO 읽기 권한 없음");}
+            catch(Exception e){r.Status=AppLang.T(212,"온도 읽기 불가");r.Layout=e.GetType().Name;}
             if(game!=0 && r.Temp.HasValue && DateTime.UtcNow>=nextRtss)
                 try{Shared("RTSSSharedMemoryV2",a=>r.Frames(a,game,unchecked((uint)Environment.TickCount)));}
                 catch(Exception){nextRtss=DateTime.UtcNow.AddSeconds(15);}

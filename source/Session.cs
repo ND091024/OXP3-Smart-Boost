@@ -17,7 +17,7 @@ namespace OXP3Boost
             scheduler.Connect();
             dynamic folder = scheduler.GetFolder(@"\");
             dynamic task = scheduler.NewTask(0);
-            task.RegistrationInfo.Description = "OXP3 CPU 부스트 게임 감시 (설정 창에서 시작)";
+            task.RegistrationInfo.Description = AppLang.T(175,"OXP3 CPU 부스트 게임 감시 (설정 창에서 시작)");
             task.Principal.UserId = sid;
             task.Principal.LogonType = 3; // TASK_LOGON_INTERACTIVE_TOKEN
             task.Principal.RunLevel = 0;
@@ -45,7 +45,7 @@ namespace OXP3Boost
                 if (Instance.SignalExisting(false, installed)) return 0;
                 Thread.Sleep(200);
             }
-            throw new IOException("설정 창 시작 대기 시간이 지났습니다. 이전 버전의 업데이트 알림이 있으면 확인한 뒤 다시 실행하세요.");
+            throw new IOException(AppLang.T(176,"설정 창 시작 대기 시간이 지났습니다. 이전 버전의 업데이트 알림이 있으면 확인한 뒤 다시 실행하세요."));
         }
     }
 }

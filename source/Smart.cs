@@ -53,11 +53,11 @@ namespace OXP3Boost
             var cores=new Dictionary<int,int>();
             int at=0;
             while(at<bytes.Length){
-                if(bytes.Length-at<8)throw new InvalidDataException("CPU 정보 길이 오류");
+                if(bytes.Length-at<8)throw new InvalidDataException(AppLang.T(177,"CPU 정보 길이 오류"));
                 int size=BitConverter.ToInt32(bytes,at);
-                if(size<8 || size>bytes.Length-at)throw new InvalidDataException("CPU 정보 형식 오류");
+                if(size<8 || size>bytes.Length-at)throw new InvalidDataException(AppLang.T(178,"CPU 정보 형식 오류"));
                 if(BitConverter.ToInt32(bytes,at+4)==0){
-                    if(size<20)throw new InvalidDataException("CPU 그룹 정보 오류");
+                    if(size<20)throw new InvalidDataException(AppLang.T(179,"CPU 그룹 정보 오류"));
                     // SYSTEM_CPU_SET_INFORMATION.CpuSet.Group/CoreIndex/EfficiencyClass
                     int key=(BitConverter.ToUInt16(bytes,at+12)<<8) | bytes[at+15];
                     cores[key]=bytes[at+18];
@@ -88,7 +88,7 @@ namespace OXP3Boost
         internal static int[] Detect()
         {
             try{return Read();}
-            catch(Exception e){Paths.Log("CPU 그룹 확인 실패 "+e.Message);return new int[0];}
+            catch(Exception e){Paths.Log(AppLang.T(180,"CPU 그룹 확인 실패 ")+e.Message);return new int[0];}
         }
 
         // Only assign low ceilings when class counts match the G3 Extreme layout.
@@ -137,20 +137,20 @@ namespace OXP3Boost
                     if(ex.NativeErrorCode!=2 && ex.NativeErrorCode!=1168 && ex.NativeErrorCode!=50)throw;
                 }
             }
-            if(!result.Any(r=>r.Index==0))throw new IOException("Smart 주파수 설정을 읽지 못했습니다. 해당 게임의 Full 모드를 사용하세요.");
+            if(!result.Any(r=>r.Index==0))throw new IOException(AppLang.T(181,"Smart 주파수 설정을 읽지 못했습니다. 해당 게임의 Full 모드를 사용하세요."));
             if(result.Count!=targets.Length)foreach(var r in result)r.Target=3000;
-            Paths.Log("Smart · CPU 그룹별 코어 수 ["+String.Join(",",cores)+"] · "+LimitText(result));
+            Paths.Log(AppLang.T(182,"Smart · CPU 그룹별 코어 수 [")+String.Join(",",cores)+"] · "+LimitText(result));
             return result;
         }
 
         internal static string LimitText(List<SavedLimit> caps)
         {
-            if(caps.Count==0)return "추가 제한 없음";
+            if(caps.Count==0)return AppLang.T(183,"추가 제한 없음");
             var values=caps.OrderByDescending(r=>r.Index).Select(r=>{
                 uint a=r.Limited(r.AC),d=r.Limited(r.DC);
                 return a==d?a.ToString():a+"("+d+")";
             });
-            string label=caps.All(r=>r.Target>=2800)?"공통 제한":
+            string label=caps.All(r=>r.Target>=2800)?AppLang.T(184,"공통 제한"):
                 caps.Count==3?"P/E/LP":caps[0].Target>=1800?"P/E+LP":"P+E/LP";
             return label+" "+String.Join(" / ",values)+" MHz";
         }
@@ -190,7 +190,7 @@ namespace OXP3Boost
             if(on)WritePair(id,boost,value,value);
             if(record.NeedsApply && Active()==id)Check(PowerSetActiveScheme(IntPtr.Zero,ref id));
             if(!Read(id).All(n=>n==value) || !CapsMatch(id,record,smart))
-                throw new IOException("전원 정책 또는 주파수 상한 확인 실패");
+                throw new IOException(AppLang.T(185,"전원 정책 또는 주파수 상한 확인 실패"));
             if(!smart)record.Caps.Clear();
             record.NeedsApply=false;
             record.Pending=on;
@@ -200,8 +200,8 @@ namespace OXP3Boost
         internal static string DescribeCaps(Guid id)
         {
             var record=BoostLedger.Load().For(id);
-            if(record.Caps.Count==0)return "앱 제한 없음";
-            return CapsMatch(id,record,true)?"Smart · "+LimitText(record.Caps):"주파수 설정 재확인 필요";
+            if(record.Caps.Count==0)return AppLang.T(186,"앱 제한 없음");
+            return CapsMatch(id,record,true)?"Smart · "+LimitText(record.Caps):AppLang.T(187,"주파수 설정 재확인 필요");
         }
     }
 }

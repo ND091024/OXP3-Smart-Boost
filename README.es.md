@@ -4,8 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · **Español** · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **Actualización de la documentación · 2026-12-13**  
-> La presentación y la guía de inicio ya están disponibles en ocho idiomas. La interfaz y los archivos de descarga siguen igual.
+> **v0.6.4 · 2026-12-13**  
+> La aplicación admite 8 idiomas y usa el de Windows por defecto. Cámbielo en el selector superior de ajustes, cierre la aplicación por completo y vuelva a abrirla.
 
 # OXP3 Smart Boost
 
@@ -17,13 +17,13 @@ Activa el turbo de la CPU al iniciar un juego registrado. Al cerrar el último, 
 > [!WARNING]
 > **La instalación y el uso son responsabilidad de quien instala el programa.** Herramienta no oficial. Guarda una copia de tus datos y ajustes antes de empezar.
 
-**[Descargar · v0.6.3 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.3.zip)** · [Guía completa · 한국어](README.txt)
+**[Descargar · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.4.zip)** · [Guía completa · 한국어](README.txt)
 
 ## Primeros pasos
 
 1. Antes de actualizar, cierra los juegos, espera a que aparezca OFF y cierra la versión anterior. Extrae el ZIP y ejecuta `OXP3Boost.exe`.
 2. Añade el EXE del juego. Smart es el modo predeterminado. Elige Full por juego para quitar los límites adicionales de la aplicación.
-3. Para el control térmico, activa los sensores de HWiNFO y Shared Memory Support. Comprueba CPU Package en `코어 클럭 · 진단`.
+3. Para el control térmico, activa los sensores de HWiNFO y Shared Memory Support. Comprueba CPU Package en `Frecuencia y diagnóstico`.
 
 ## Funcionamiento
 

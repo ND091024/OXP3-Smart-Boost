@@ -36,13 +36,13 @@ namespace OXP3Boost
                 if (prior != null) {
                     folder.DeleteTask(name, 0);
                     if (Lookup((object)folder, name) != null)
-                        throw new IOException("로그인 작업 해제 확인 실패");
+                        throw new IOException(AppLang.T(72,"로그인 작업 해제 확인 실패"));
                 }
                 return;
             }
             if (prior != null && (bool)prior.Enabled && Matches((string)prior.Xml, sid, installed)) return;
             dynamic task = scheduler.NewTask(0);
-            task.RegistrationInfo.Description = "OXP3 CPU Boost · 사용자 로그인 시 백그라운드 감시 시작";
+            task.RegistrationInfo.Description = AppLang.T(73,"OXP3 CPU Boost · 사용자 로그인 시 백그라운드 감시 시작");
             task.Principal.UserId = sid;
             task.Principal.LogonType = Interactive;
             task.Principal.RunLevel = 0;
@@ -63,7 +63,7 @@ namespace OXP3Boost
             folder.RegisterTaskDefinition(name, task, CreateOrUpdate, sid, null, Interactive);
             dynamic registered = Lookup((object)folder, name);
             if (registered == null || !(bool)registered.Enabled || !Matches((string)registered.Xml, sid, installed))
-                throw new IOException("로그인 예약을 저장한 뒤 실행 경로와 계정을 확인할 수 없습니다.");
+                throw new IOException(AppLang.T(74,"로그인 예약을 저장한 뒤 실행 경로와 계정을 확인할 수 없습니다."));
         }
 
         private static bool SameUser(string id, string sid)

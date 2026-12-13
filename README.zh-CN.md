@@ -4,8 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · **简体中文** · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **文档更新 · 2026-12-13**  
-> 应用介绍和入门指南现提供八种语言。应用界面和安装包保持不变。
+> **v0.6.4 · 2026-12-13**  
+> 应用现支持 8 种语言，默认跟随 Windows 显示语言。在设置顶部中更改后，请完全退出并重新打开应用。
 
 # OXP3 Smart Boost
 
@@ -17,13 +17,13 @@
 > [!WARNING]
 > **安装和使用本软件的责任由安装者本人承担。** 这是非官方工具。请先备份数据和设置。
 
-**[下载 · v0.6.3 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.3.zip)** · [详细指南 · 한국어](README.txt)
+**[下载 · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.4.zip)** · [详细指南 · 한국어](README.txt)
 
 ## 快速入门
 
 1. 更新前请退出游戏，等状态变为 OFF 后关闭旧版。解压 ZIP 并运行 `OXP3Boost.exe`。
 2. 添加游戏 EXE 文件。默认使用 Smart，可为单款游戏选择 Full，解除应用额外设置的上限。
-3. 如需温度联动，请开启 HWiNFO 传感器和 Shared Memory Support，并在 `코어 클럭 · 진단` 中确认 CPU Package 温度。
+3. 如需温度联动，请开启 HWiNFO 传感器和 Shared Memory Support，并在 `频率和诊断` 中确认 CPU Package 温度。
 
 ## 工作原理
 

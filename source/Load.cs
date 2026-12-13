@@ -94,11 +94,11 @@ namespace OXP3Boost
             ReadMemory();
         }
         internal string Brief(){
-            return "앱 CPU 평균 "+(Seconds>=1?Average.ToString("0.00")+"%":"—")+"  ·  메모리 "+(Resident>0?Resident.ToString("0.0")+" MiB":"—");
+            return AppLang.T(67,"앱 CPU 평균 ")+(Seconds>=1?Average.ToString("0.00")+"%":"—")+AppLang.T(68,"  ·  메모리 ")+(Resident>0?Resident.ToString("0.0")+" MiB":"—");
         }
         internal string Summary(){
-            return Brief()+" · 5초 이상 구간 CPU 최고 "+(Seconds>=5?Peak.ToString("0.00")+"%":"—")+
-                " · 최대 관측 메모리 "+MaxResident.ToString("0.0")+" MiB · "+Seconds.ToString("0.0")+"초 / 감시 스냅샷 "+Scans+"회";
+            return Brief()+AppLang.T(69," · 5초 이상 구간 CPU 최고 ")+(Seconds>=5?Peak.ToString("0.00")+"%":"—")+
+                AppLang.T(70," · 최대 관측 메모리 ")+MaxResident.ToString("0.0")+" MiB · "+Seconds.ToString("0.0")+AppLang.T(71,"초 / 감시 스냅샷 ")+Scans+AppLang.T(17,"회");
         }
         public void Dispose(){self.Dispose();}
     }

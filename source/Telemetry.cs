@@ -32,11 +32,11 @@ namespace OXP3Boost
             var cores=new List<CoreReading>();
             for(int p=0;p<records.Length;p+=BitConverter.ToInt32(records,p)){
                 if(BitConverter.ToInt32(records,p+4)!=0)continue;
-                if(BitConverter.ToUInt16(records,p+12)!=0)throw new IOException("다중 CPU 그룹은 지원되지 않습니다.");
+                if(BitConverter.ToUInt16(records,p+12)!=0)throw new IOException(AppLang.T(188,"다중 CPU 그룹은 지원되지 않습니다."));
                 int c=records[p+18];
                 cores.Add(new CoreReading{Id=records[p+14],Class=c,Label=ClassLabel(layout,c)});
             }
-            if(cores.Count==0)throw new IOException("CPU 정보를 읽지 못했습니다.");
+            if(cores.Count==0)throw new IOException(AppLang.T(189,"CPU 정보를 읽지 못했습니다."));
             return cores.OrderByDescending(x=>x.Class).ThenBy(x=>x.Id).ToArray();
         }
     }
@@ -62,7 +62,7 @@ namespace OXP3Boost
         private DateTime last;
         private static void Check(uint result)
         {
-            if(result!=0)throw new IOException("Windows 성능 카운터 오류 0x"+result.ToString("X8"));
+            if(result!=0)throw new IOException(AppLang.T(190,"Windows 성능 카운터 오류 0x")+result.ToString("X8"));
         }
         private void Open()
         {
@@ -79,7 +79,7 @@ namespace OXP3Boost
                 string path=@"\Processor Information(0,"+c.Id+@")\% Processor Performance";
                 if(PdhAddEnglishCounterW(query,path,UIntPtr.Zero,out c.Handle)!=0)c.Handle=IntPtr.Zero;
             }
-            if(!rows.Any(c=>c.Handle!=IntPtr.Zero))throw new IOException("코어 성능 카운터를 사용할 수 없습니다.");
+            if(!rows.Any(c=>c.Handle!=IntPtr.Zero))throw new IOException(AppLang.T(191,"코어 성능 카운터를 사용할 수 없습니다."));
         }
         internal CoreReading[] Collect(bool reset)
         {
@@ -117,7 +117,7 @@ namespace OXP3Boost
         internal readonly List<string> Differences=new List<string>();
         internal readonly List<string> Expected=new List<string>();
         internal bool Drift {get{return Differences.Count!=0;}}
-        internal static string Cap(uint value){return value==0?"무제한":value.ToString();}
+        internal static string Cap(uint value){return value==0?AppLang.T(192,"무제한"):value.ToString();}
         internal string Display(int k,int side)
         {
             if(!Limits.ContainsKey(k))return "—";
@@ -133,12 +133,12 @@ namespace OXP3Boost
         {
             var wanted=new[]{r.Limited(r.AC),r.Limited(r.DC)};
             uint[] actual;
-            if(!Limits.TryGetValue(r.Index,out actual))throw new IOException("C"+r.Index+" 상한 조회 불가");
+            if(!Limits.TryGetValue(r.Index,out actual))throw new IOException("C"+r.Index+AppLang.T(193," 상한 조회 불가"));
             Expected.Add("C"+r.Index+" "+PairText(wanted));
             if(wanted.SequenceEqual(actual))return;
-            string source=actual[0]==wanted[0]?"배터리":actual[1]==wanted[1]?"어댑터":"양쪽";
-            string delta=source=="양쪽"?PairText(wanted)+"→"+PairText(actual):
-                source=="배터리"?Cap(wanted[1])+"→"+Cap(actual[1]):Cap(wanted[0])+"→"+Cap(actual[0]);
+            string source=actual[0]==wanted[0]?AppLang.T(47,"배터리"):actual[1]==wanted[1]?AppLang.T(46,"어댑터"):AppLang.T(194,"양쪽");
+            string delta=source==AppLang.T(194,"양쪽")?PairText(wanted)+"→"+PairText(actual):
+                source==AppLang.T(47,"배터리")?Cap(wanted[1])+"→"+Cap(actual[1]):Cap(wanted[0])+"→"+Cap(actual[0]);
             Differences.Add("C"+r.Index+" "+source+" "+delta);
         }
         internal string Observed()
@@ -162,7 +162,7 @@ namespace OXP3Boost
             }
             if(compare && record.Pending)
                 foreach(var r in record.Caps.OrderByDescending(x=>x.Index))snapshot.Compare(r);
-            if(Active()!=id)throw new IOException("전원 관리 옵션 전환 중");
+            if(Active()!=id)throw new IOException(AppLang.T(195,"전원 관리 옵션 전환 중"));
             return snapshot;
         }
     }
@@ -180,13 +180,13 @@ namespace OXP3Boost
             if(!Waiting){Changes++;Waiting=true;Since=now;}
             else if(Last==detail)return null;
             Last=detail;
-            return "상한 변경 #"+Changes+" · "+detail;
+            return AppLang.T(196,"상한 변경 #")+Changes+" · "+detail;
         }
         internal string Confirm(PlanSample snap,DateTime now)
         {
             if(!Waiting || snap.Drift || snap.Expected.Count==0)return null;
             Recovered++;Waiting=false;
-            return "복구 확인 #"+Changes+" · "+String.Join("  ",snap.Expected)+" MHz · "+Math.Max(0,(now-Since).TotalSeconds).ToString("0.0")+"초";
+            return AppLang.T(197,"복구 확인 #")+Changes+" · "+String.Join("  ",snap.Expected)+" MHz · "+Math.Max(0,(now-Since).TotalSeconds).ToString("0.0")+AppLang.T(198,"초");
         }
     }
 }

@@ -18,7 +18,7 @@ namespace OXP3Boost
         private readonly Label heading=new Label(),caption=new Label(),trace=new Label(),message=new Label();
         private readonly Label[,] cells=new Label[14,4];
         private TableLayoutPanel diagnostics,mainGrid;
-        private string sensorError="",sourceName="확인 중";
+        private string sensorError="",sourceName=AppLang.T(10,"확인 중");
         private CoreReading[] readings=new CoreReading[0];
         private PlanSample latest;
         private Incidents incidents=new Incidents();
@@ -41,21 +41,21 @@ namespace OXP3Boost
         private void StartRecord(Profile profile,Guid plan)
         {
             if(runningSession && lastProfile==profile && watched==plan)return;
-            if(runningSession)FinishRecord("모드 또는 전원 관리 옵션 전환");
+            if(runningSession)FinishRecord(AppLang.T(11,"모드 또는 전원 관리 옵션 전환"));
             generation++; sessionStart=DateTime.Now;
             segmentCaps="";peak.Clear();journal.Clear();incidents=new Incidents();latest=null;
             lastIssue="";watched=plan;lastProfile=profile;runningSession=true;
             checkLimits=DateTime.MinValue;
             BeginThermal(profile,plan);
-            DiagnosticEvent(profile+" 시작 · "+sessionStart.ToString("HH:mm:ss"));
-            Paths.Log("진단 계획 "+plan+" · C 번호는 Windows 전원 효율 클래스");
+            DiagnosticEvent(profile+AppLang.T(12," 시작 · ")+sessionStart.ToString("HH:mm:ss"));
+            Paths.Log(AppLang.T(13,"진단 계획 ")+plan+AppLang.T(14," · C 번호는 Windows 전원 효율 클래스"));
             UpdateDiagnostics();
         }
         private void FinishRecord(string reason)
         {
             if(!runningSession)return;
-            DiagnosticEvent(reason+" · 상한 변경 "+incidents.Changes+"회 / 복구 확인 "+incidents.Recovered+"회");
-            Paths.Log("구간 최고 추정 MHz "+string.Join(", ",peak.OrderBy(t=>t.Key).Select(t=>"CPU"+t.Key+"="+t.Value)));
+            DiagnosticEvent(reason+AppLang.T(15," · 상한 변경 ")+incidents.Changes+AppLang.T(16,"회 / 복구 확인 ")+incidents.Recovered+AppLang.T(17,"회"));
+            Paths.Log(AppLang.T(18,"구간 최고 추정 MHz ")+string.Join(", ",peak.OrderBy(t=>t.Key).Select(t=>"CPU"+t.Key+"="+t.Value)));
             EndThermal();
             runningSession=false;generation++;latest=null;
             UpdateDiagnostics();
@@ -66,13 +66,13 @@ namespace OXP3Boost
             if(!runningSession || watched!=sample.Plan || lastProfile!=Profile.Smart)return;
             if(segmentCaps=="" && sample.Expected.Count>0){
                 segmentCaps=String.Join("  ",sample.Expected)+" MHz";
-                DiagnosticEvent("Smart 상한 · "+segmentCaps);
+                DiagnosticEvent(AppLang.T(19,"Smart 상한 · ")+segmentCaps);
             }
             var detail=incidents.Observe(sample,DateTime.UtcNow);
             if(detail!=null) {
                 recentDrift=DateTime.UtcNow;
                 DiagnosticEvent(detail+MetricSuffix());
-                Paths.Log("변경 당시 AC/DC · "+sample.Observed()+" · 부스트 "+sample.Boost[0]+"/"+sample.Boost[1]+" · "+sourceName);
+                Paths.Log(AppLang.T(20,"변경 당시 AC/DC · ")+sample.Observed()+AppLang.T(21," · 부스트 ")+sample.Boost[0]+"/"+sample.Boost[1]+" · "+sourceName);
             }
             string restored=incidents.Confirm(sample,DateTime.UtcNow);
             if(restored!=null){recentDrift=DateTime.UtcNow;DiagnosticEvent(restored);}
@@ -88,16 +88,16 @@ namespace OXP3Boost
             try{sample=await Task.Run(()=>PowerPolicy.Inspect(mode==Profile.Smart));}
             catch(Exception e){
                 latest=null;
-                if(lastIssue!=e.Message){lastIssue=e.Message;DiagnosticEvent("정책 조회 보류 · "+e.Message);}
+                if(lastIssue!=e.Message){lastIssue=e.Message;DiagnosticEvent(AppLang.T(22,"정책 조회 보류 · ")+e.Message);}
                 return false;
             }
             if(sample.Plan!=lastPlan){
-                DiagnosticEvent("전원 관리 옵션 변경 · 새 계획 확인");
+                DiagnosticEvent(AppLang.T(23,"전원 관리 옵션 변경 · 새 계획 확인"));
                 return true;
             }
             Track(sample);
             if(sample.Boost.Any(v=>v!=PowerPolicy.Mode(true))){
-                DiagnosticEvent("부스트 변경 · 어댑터/배터리 "+sample.Boost[0]+"/"+sample.Boost[1]);
+                DiagnosticEvent(AppLang.T(24,"부스트 변경 · 어댑터/배터리 ")+sample.Boost[0]+"/"+sample.Boost[1]);
                 return true;
             }
             return sample.Drift;
@@ -105,13 +105,13 @@ namespace OXP3Boost
 
         private async Task VerifiedRecord(Profile mode,Guid id)
         {
-            if(mode==Profile.Off){FinishRecord("게임 종료 · OFF 및 상한 복원");return;}
+            if(mode==Profile.Off){FinishRecord(AppLang.T(25,"게임 종료 · OFF 및 상한 복원"));return;}
             StartRecord(mode,id);
             try{
                 var snap=await Task.Run(()=>PowerPolicy.Inspect(mode==Profile.Smart));
                 Track(snap);
                 if(snap.Drift)checkLimits=DateTime.MinValue;
-            }catch(Exception e){DiagnosticEvent("설정 읽기 지연 · "+e.Message);}
+            }catch(Exception e){DiagnosticEvent(AppLang.T(26,"설정 읽기 지연 · ")+e.Message);}
         }
         private void StopSampling()
         {
@@ -135,7 +135,7 @@ namespace OXP3Boost
                 var data=await Task.Run(()=>reader.Collect(restart));
                 if(token!=generation || exiting || IsDisposed)return;
                 measuredGeneration=token;readings=data;collected=DateTime.Now;
-                sensorError=data.Any(c=>c.Ratio>0)?"":restart?"첫 측정 대기 중":"유효한 표본 없음";
+                sensorError=data.Any(c=>c.Ratio>0)?"":restart?AppLang.T(27,"첫 측정 대기 중"):AppLang.T(28,"유효한 표본 없음");
                 if(runningSession && lastMatch==Match.Running && targetVerified){
                     SplitPeaks(data);
                     foreach(var c in data)if(c.MHz>0 && (!peak.ContainsKey(c.Id)||peak[c.Id]<c.MHz))peak[c.Id]=c.MHz;
@@ -149,7 +149,7 @@ namespace OXP3Boost
             }catch(Exception ex){
                 sensorError=ex.Message;reader.Dispose();readings=new CoreReading[0];
                 retrySensor=DateTime.UtcNow.AddSeconds(15);
-                Paths.Log("클럭 읽기 · "+sensorError);
+                Paths.Log(AppLang.T(29,"클럭 읽기 · ")+sensorError);
             }finally{
                 sampling=false;
                 if(exiting||IsDisposed)reader.Dispose();
@@ -161,16 +161,16 @@ namespace OXP3Boost
         private void UpdateDiagnostics()
         {
             if(IsDisposed || exiting)return;
-            var line="변경 "+incidents.Changes+"회   /   복구 "+incidents.Recovered+"회";
-            history.Text="코어 클럭 · 진단"+(incidents.Changes>0?"  ("+incidents.Changes+")":"");
+            var line=AppLang.T(30,"변경 ")+incidents.Changes+AppLang.T(31,"회   /   복구 ")+incidents.Recovered+AppLang.T(17,"회");
+            history.Text=AppLang.T(32,"코어 클럭 · 진단")+(incidents.Changes>0?"  ("+incidents.Changes+")":"");
             if(!diagnosticsOpen || !Visible)return;
-            if(!message.Text.StartsWith("저장 "))
-                message.Text=segmentCaps!=""?"게임 중 Smart 목표   ·   "+segmentCaps+"    |    현재 상한은 "+sourceName+" 기준입니다.":"구간 최고는 게임 실행 중 측정한 값입니다.   — 는 측정 대기 또는 자료 없음입니다.";
+            if(!(message.Text.StartsWith(AppLang.T(56,"저장 완료   ·   문서 폴더   /")) || message.Text.StartsWith(AppLang.T(57,"저장 실패 ·"))))
+                message.Text=segmentCaps!=""?AppLang.T(34,"게임 중 Smart 목표   ·   ")+segmentCaps+AppLang.T(35,"    |    현재 상한은 ")+sourceName+AppLang.T(36," 기준입니다."):AppLang.T(37,"구간 최고는 게임 실행 중 측정한 값입니다.   — 는 측정 대기 또는 자료 없음입니다.");
             DrawHeat();
-            heading.Text=(runningSession?lastProfile+" 실행 중":sessionStart==DateTime.MinValue?"대기 중":"OFF · 직전 "+lastProfile)+
-                "     "+line+(incidents.Waiting && runningSession?"   · 확인 중":"");
-            caption.Text=sourceName+"   ·   "+(collected==DateTime.MinValue?"측정 준비":collected.ToString("HH:mm:ss"))+
-                "   ·   단위 MHz   ·   "+(sensorError==""?"Windows 성능 카운터 기반 추정치":sensorError);
+            heading.Text=(runningSession?lastProfile+AppLang.T(38," 실행 중"):sessionStart==DateTime.MinValue?AppLang.T(39,"대기 중"):AppLang.T(40,"OFF · 직전 ")+lastProfile)+
+                "     "+line+(incidents.Waiting && runningSession?AppLang.T(41,"   · 확인 중"):"");
+            caption.Text=sourceName+"   ·   "+(collected==DateTime.MinValue?AppLang.T(42,"측정 준비"):collected.ToString("HH:mm:ss"))+
+                AppLang.T(43,"   ·   단위 MHz   ·   ")+(sensorError==""?AppLang.T(44,"Windows 성능 카운터 기반 추정치"):sensorError);
             for(int i=0;i<14;i++){
                 var row=i<readings.Length?readings[i]:null;
                 if(row==null){for(int j=0;j<4;j++)cells[i,j].Text="";continue;}
@@ -179,7 +179,7 @@ namespace OXP3Boost
                 cells[i,2].Text=peak.ContainsKey(row.Id)?Number(peak[row.Id]):"—";
                 cells[i,3].Text=latest==null?"—":latest.Display(row.Class,acSide);
             }
-            trace.Text=journal.Count==0?"Smart 실행 중 상한값이 바뀌면 이곳에 기록됩니다.":String.Join(Environment.NewLine,journal.Take(3));
+            trace.Text=journal.Count==0?AppLang.T(45,"Smart 실행 중 상한값이 바뀌면 이곳에 기록됩니다."):String.Join(Environment.NewLine,journal.Take(3));
         }
 
         private void RecordSource()
@@ -190,31 +190,31 @@ namespace OXP3Boost
                 if(status==PowerLineStatus.Online)side=0;
                 if(status==PowerLineStatus.Offline)side=1;
             }catch{}
-            string name=side==0?"어댑터":side==1?"배터리":"전원 미확인";
-            if(side!=acSide && runningSession && acSide>=0)DiagnosticEvent("전원 변경 · "+sourceName+" → "+name);
+            string name=side==0?AppLang.T(46,"어댑터"):side==1?AppLang.T(47,"배터리"):AppLang.T(48,"전원 미확인");
+            if(side!=acSide && runningSession && acSide>=0)DiagnosticEvent(AppLang.T(49,"전원 변경 · ")+sourceName+" → "+name);
             acSide=side;sourceName=name;
         }
         private void SaveDiagnostic()
         {
             try{
                 string dir=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                if(String.IsNullOrWhiteSpace(dir))throw new IOException("문서 폴더를 확인할 수 없습니다.");
+                if(String.IsNullOrWhiteSpace(dir))throw new IOException(AppLang.T(50,"문서 폴더를 확인할 수 없습니다."));
                 string file="OXP3-Diag-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".txt";
-                var sb=new StringBuilder("OXP3 Smart Boost 0.6.3 · "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                var sb=new StringBuilder("OXP3 Smart Boost 0.6.4 · "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 sb.AppendLine().AppendLine(heading.Text).AppendLine(caption.Text);
-                if(sessionStart!=DateTime.MinValue)sb.AppendLine("측정 구간 시작 "+sessionStart.ToString("yyyy-MM-dd HH:mm:ss"));
-                if(segmentCaps!="")sb.AppendLine("게임 중 Smart 상한 "+segmentCaps);
-                sb.AppendLine("논리 CPU / 그룹 / 기준 MHz / 성능 % / 추정 MHz / 구간 최고 추정 MHz / 현재 상한");
+                if(sessionStart!=DateTime.MinValue)sb.AppendLine(AppLang.T(51,"측정 구간 시작 ")+sessionStart.ToString("yyyy-MM-dd HH:mm:ss"));
+                if(segmentCaps!="")sb.AppendLine(AppLang.T(52,"게임 중 Smart 상한 ")+segmentCaps);
+                sb.AppendLine(AppLang.T(53,"논리 CPU / 그룹 / 기준 MHz / 성능 % / 추정 MHz / 구간 최고 추정 MHz / 현재 상한"));
                 foreach(var c in readings)sb.AppendLine(c.Id+" / "+c.Label+" C"+c.Class+" / "+Number(c.Base)+" / "+
                     (c.Ratio>0?c.Ratio.ToString("0.00"):"—")+" / "+Number(c.MHz)+" / "+(peak.ContainsKey(c.Id)?Number(peak[c.Id]):"—")+
                     " / "+(latest==null?"—":latest.Display(c.Class,acSide)));
-                if(latest!=null)sb.AppendLine("현재 상한 AC/DC (같으면 1개) "+latest.Observed());
-                sb.AppendLine("변경 시각은 앱이 차이를 읽은 시각입니다. 변경한 프로세스와 실제 순간 클럭은 측정하지 않습니다.");
+                if(latest!=null)sb.AppendLine(AppLang.T(54,"현재 상한 AC/DC (같으면 1개) ")+latest.Observed());
+                sb.AppendLine(AppLang.T(55,"변경 시각은 앱이 차이를 읽은 시각입니다. 변경한 프로세스와 실제 순간 클럭은 측정하지 않습니다."));
                 foreach(var item in journal.AsEnumerable().Reverse())sb.AppendLine(item);
                 ThermalReport(sb);
                 File.WriteAllText(Path.Combine(dir,file),sb.ToString(),Encoding.UTF8);
-                message.Text="저장 완료   ·   문서 폴더   /   "+file;
-            }catch(Exception e){message.Text="저장 실패 · "+e.Message;}
+                message.Text=AppLang.T(56,"저장 완료   ·   문서 폴더   /   ")+file;
+            }catch(Exception e){message.Text=AppLang.T(57,"저장 실패 · ")+e.Message;}
         }
         private static void Style(Label label,int size,bool bold)
         {
@@ -241,7 +241,7 @@ namespace OXP3Boost
                 Style(l,11,r==0 || j==1);
                 l.ForeColor=r==0?Color.White:j==1?Color.FromArgb(0,104,116):Color.FromArgb(31,56,87);
                 l.BackColor=r==0?Color.FromArgb(34,64,102):r%2==1?Color.White:Color.FromArgb(232,238,246);
-                if(r==0)l.Text=new[]{"논리 CPU","현재 추정","구간 최고","현재 상한"}[j];
+                if(r==0)l.Text=new[]{AppLang.T(58,"논리 CPU"),AppLang.T(59,"현재 추정"),AppLang.T(60,"구간 최고"),AppLang.T(61,"현재 상한")}[j];
                 else cells[(i/8)*7+r-1,j]=l;
                 table.Controls.Add(l,j+5*(i/8),r);
             }
@@ -256,7 +256,7 @@ namespace OXP3Boost
                 SaveDiagnostic,OpenLog,HideSettings};
             for(int i=0;i<4;i++){
                 int ix=i;
-                var b=new Button{Dock=DockStyle.Fill,Text=new[]{"설정으로","진단 저장","기록 열기","창 숨기기"}[i]};
+                var b=new Button{Dock=DockStyle.Fill,Text=new[]{AppLang.T(62,"설정으로"),AppLang.T(63,"진단 저장"),AppLang.T(64,"기록 열기"),AppLang.T(65,"창 숨기기")}[i]};
                 b.Click+=delegate{handlers[ix]();};actions.Controls.Add(b,i,0);
             }
             diagnostics.Controls.Add(actions,0,7);Controls.Add(diagnostics);
@@ -266,7 +266,7 @@ namespace OXP3Boost
         private async Task OpenDiagnostics()
         {
             mainGrid.Visible=false;diagnosticsOpen=true;diagnostics.Visible=true;
-            message.Text="구간 최고는 게임 실행 중 측정한 값입니다.  — 는 측정 대기 또는 자료 없음입니다.";
+            message.Text=AppLang.T(66,"구간 최고는 게임 실행 중 측정한 값입니다.  — 는 측정 대기 또는 자료 없음입니다.");
             sensors.Start();RecordSource();UpdateDiagnostics();
             if(runningSession)checkLimits=DateTime.MinValue;
             else {thermalTimer.Start();await ReadMetrics();}

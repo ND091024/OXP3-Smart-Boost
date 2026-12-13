@@ -28,8 +28,8 @@ namespace OXP3Boost
         private static byte[] Bytes(string s) { return Encoding.UTF8.GetBytes(s + "\0"); }
         private static void Check(int rc)
         {
-            if (rc == 5 || rc == 6) throw new IOException("콘솔 설정 저장 중 · 잠시 후 재시도합니다.");
-            if (rc != 0) throw new IOException("원엑스콘솔 설정 DB 접근 실패 (SQLite " + rc + ").");
+            if (rc == 5 || rc == 6) throw new IOException(AppLang.T(0,"콘솔 설정 저장 중 · 잠시 후 재시도합니다."));
+            if (rc != 0) throw new IOException(AppLang.T(1,"원엑스콘솔 설정 DB 접근 실패 (SQLite ") + rc + ").");
         }
 
         private string Run(string sql, bool scalar)
@@ -43,10 +43,10 @@ namespace OXP3Boost
                     var result = Marshal.PtrToStringUni(sqlite3_column_text16(statement, 0));
                     rc = sqlite3_step(statement);
                     if (rc == Done) return result;
-                    if (rc == Row) throw new IOException("원엑스콘솔 설정이 여러 개여서 대상 행을 식별할 수 없습니다.");
+                    if (rc == Row) throw new IOException(AppLang.T(2,"원엑스콘솔 설정이 여러 개여서 대상 행을 식별할 수 없습니다."));
                 }
                 if (rc != Row && rc != Done) Check(rc);
-                throw new IOException("원엑스콘솔 CPU 설정 형식이 예상과 다릅니다.");
+                throw new IOException(AppLang.T(3,"원엑스콘솔 CPU 설정 형식이 예상과 다릅니다."));
             } finally { if (statement != IntPtr.Zero) sqlite3_finalize(statement); }
         }
 
@@ -57,9 +57,9 @@ namespace OXP3Boost
                 "(SELECT 1 FROM main.sqlite_master WHERE type='trigger' AND lower(tbl_name)='setting')";
             if (Run(schema, true) != "1" ||
                 Run("SELECT version FROM main.SysTable WHERE tableName='setting'", true) != "88")
-                throw new IOException("확인된 OneXConsole CPU 설정 구조와 다릅니다.");
+                throw new IOException(AppLang.T(4,"확인된 OneXConsole CPU 설정 구조와 다릅니다."));
             string value = Run("SELECT CASE WHEN typeof(cpuBoost)='integer' THEN cpuBoost ELSE -1 END FROM main.setting", true);
-            if (value != "0" && value != "1") throw new IOException("콘솔 CPU 부스트 저장값을 확인할 수 없습니다.");
+            if (value != "0" && value != "1") throw new IOException(AppLang.T(5,"콘솔 CPU 부스트 저장값을 확인할 수 없습니다."));
             return value == "1";
         }
 
@@ -73,18 +73,18 @@ namespace OXP3Boost
             using (var store = new ConsoleBoostStore(path, true)) {
                 store.Run("BEGIN IMMEDIATE", false);
                 bool before = store.ReadChecked();
-                if (!wanted()) throw new IOException("게임 상태 변경 · 전환 보류");
+                if (!wanted()) throw new IOException(AppLang.T(6,"게임 상태 변경 · 전환 보류"));
                 if (before != on) {
                     store.Run(on ? "UPDATE main.setting SET cpuBoost=1 WHERE cpuBoost=0" :
                         "UPDATE main.setting SET cpuBoost=0 WHERE cpuBoost=1", false);
-                    if (sqlite3_changes(store.db) != 1) throw new IOException("콘솔 설정 행 변경을 확인하지 못했습니다.");
+                    if (sqlite3_changes(store.db) != 1) throw new IOException(AppLang.T(7,"콘솔 설정 행 변경을 확인하지 못했습니다."));
                 }
                 // Other connections continue to see the previous row until power has been applied.
                 applyPower();
-                if (!wanted()) throw new IOException("게임 상태 변경 · 전환 재확인 대기");
+                if (!wanted()) throw new IOException(AppLang.T(8,"게임 상태 변경 · 전환 재확인 대기"));
                 store.Run("COMMIT", false);
             }
-            if (Read(path) != on) throw new IOException("원엑스콘솔 저장값 재확인 실패");
+            if (Read(path) != on) throw new IOException(AppLang.T(9,"원엑스콘솔 저장값 재확인 실패"));
         }
 
         public void Dispose()
