@@ -1,4 +1,10 @@
+<p align="center">
+  <img src="assets/readme-banner.png" width="100%" alt="OXP3 Smart Boost">
+</p>
+
 # OXP3 Smart Boost
+
+ONEXPLAYER 3에서 등록한 게임을 실행하면 CPU 부스트를 켜고, 마지막 등록 게임이 끝나면 부스트를 끄고 앱이 변경한 주파수 상한을 복구합니다. Windows 11 x64 및 .NET Framework 4.8용 개인 제작 유틸리티입니다.
 
 **대상 기기 | ONEXPLAYER 3 (OXP3) 전용**
 
@@ -12,8 +18,6 @@
 > 제조사의 공식 제품이 아닌 개인 제작 도구입니다. 설치자는 기기와의 호환성을 확인하고 중요한 데이터를 백업한 뒤 설치 여부를 직접 결정하세요. 모든 환경에서의 정상 동작은 보장되지 않습니다.
 >
 > 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
-
-ONEXPLAYER 3에서 등록한 게임을 실행하면 CPU 부스트를 켜고, 마지막 등록 게임이 끝나면 부스트를 끄고 앱이 변경한 주파수 상한을 복구합니다. Windows 11 x64 및 .NET Framework 4.8용 개인 제작 유틸리티입니다.
 
 **[v0.6.3 ZIP 다운로드 · OXP3 전용](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.3.zip)** · [설치 및 사용 설명서](README.txt) · [검증 기록](source/TESTS.txt)
 
