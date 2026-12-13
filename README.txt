@@ -1,5 +1,8 @@
 ﻿OXP3 Smart Boost 0.6.3  |  Windows 11 x64 · .NET Framework 4.8
 
+[대상 기기] ONEXPLAYER 3 (OXP3) 전용
+다른 ONEXPLAYER 모델과 타사 기기는 지원 대상에서 제외됩니다. 같은 G3E를 탑재한 X2 Mini도 해당하지 않습니다.
+
 [설치 전 필독]
 설치 및 사용에 대한 책임은 설치자 본인에게 있습니다.
 

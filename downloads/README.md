@@ -1,5 +1,9 @@
 # OXP3-Smart-Boost
 
+**대상 기기 | ONEXPLAYER 3 (OXP3) 전용**
+
+다른 ONEXPLAYER 모델과 타사 기기는 지원 대상에서 제외됩니다. 같은 G3E를 탑재한 X2 Mini도 해당하지 않습니다.
+
 > [!WARNING]
 > **설치 및 사용에 대한 책임은 설치자 본인에게 있습니다.**
 >
@@ -9,4 +13,4 @@
 >
 > 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
 
-[설치용 ZIP 다운로드](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.3.zip) · [SHA-256](SHA256SUMS.txt) · [설치 안내](../README.md)
+[v0.6.3 ZIP 다운로드 · OXP3 전용](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.3.zip) · [SHA-256](SHA256SUMS.txt) · [설치 안내](../README.md)
