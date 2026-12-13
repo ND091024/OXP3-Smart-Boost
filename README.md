@@ -1,6 +1,11 @@
 <p align="center">
-  <img src="assets/readme-banner.png" width="100%" alt="OXP3 Smart Boost">
+  <img src="assets/smart-boost-banner.jpeg" width="100%" alt="OXP3 Smart Boost">
 </p>
+
+**한국어** · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
+
+> **문서 업데이트 · 2026-12-13**  
+> 앱 소개와 시작 안내를 8개 언어로 제공합니다. 앱 화면과 설치 파일은 그대로입니다.
 
 # OXP3 Smart Boost
 
