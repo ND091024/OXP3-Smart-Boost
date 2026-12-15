@@ -1,0 +1,2 @@
+﻿PASS boost toggle, failed apply rollback, cancelled switch rollback
+PASS unchanged watt and bypass columns in isolated fixture

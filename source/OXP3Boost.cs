@@ -13,7 +13,7 @@ using System.Xml.Serialization;
 
 using Microsoft.Win32;
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-[assembly: System.Reflection.AssemblyVersion("0.6.4.0")]
+[assembly: System.Reflection.AssemblyVersion("0.7.0.0")]
 
 namespace OXP3Boost
 {
@@ -27,11 +27,13 @@ namespace OXP3Boost
     public sealed class Settings
     {
         public List<string> Games = new List<string>();
+        public List<GamePower> Adaptive = new List<GamePower>();
         public List<string> FullGames = new List<string>();
         public Anchor Opener, Panel;
         public string OnFingerprint = "";
         public bool Enabled, PendingOff;
-        public bool StartAtLogin = true;
+        public bool StartAtLogin, BlackTheme;
+        public long Generation;
 
 
     }
@@ -39,24 +41,78 @@ namespace OXP3Boost
     internal static class Paths
     {
         internal static readonly string DirectoryPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OXP3Boost");
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OXP3Boost-v0.7.0");
         internal static readonly string ConfigPath = Path.Combine(DirectoryPath, "settings.xml");
         internal static readonly string LogPath = Path.Combine(DirectoryPath, "actions.log");
         private static readonly XmlSerializer Serializer = new XmlSerializer(typeof(Settings));
 
+        internal static readonly string Recovery=Path.Combine(DirectoryPath,"settings.recovery.xml");
+        internal static bool Pending;
+        static DateTime retryAt;
+        static int delay;
+        static Settings ReadSettings(string path){
+            using(var stream=File.OpenRead(path))return (Settings)Serializer.Deserialize(stream);
+        }
         internal static Settings Load()
         {
-            if (!File.Exists(ConfigPath)) return new Settings();
+            if(File.Exists(Recovery)){
+                Settings primary=null,backup=null;
+                try{if(File.Exists(ConfigPath))primary=ReadSettings(ConfigPath);}catch{}
+                try{backup=ReadSettings(Recovery);}catch{}
+                if(backup!=null && (primary==null || backup.Generation>primary.Generation)){
+                    Pending=true;return backup;
+                }
+                if(primary!=null)return primary;
+                throw new IOException("SETTINGS RECOVERY");
+            }
+            if (!File.Exists(ConfigPath)) {
+                string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                string old=Path.Combine(local,"OXP3Boost","settings.xml");
+                foreach(var name in new[]{"OXP3Boost-TEST16","OXP3Boost-TEST15","OXP3Boost-TEST14","OXP3Boost-TEST13","OXP3Boost-TEST12","OXP3Boost-TEST11","OXP3Boost-TEST10","OXP3Boost-TEST09","OXP3Boost-TEST08","OXP3Boost-TEST07","OXP3Boost-TEST06","OXP3Boost-TEST05","OXP3Boost-TEST04","OXP3Boost-TEST03","OXP3Boost-TEST02","OXP3Boost-TEST01"}){
+                    var priorDir=Path.Combine(local,name);
+                    if(File.Exists(Path.Combine(priorDir,"cpu-restore.xml")))throw new IOException(name+" · CPU RESTORE PENDING");
+                    if(File.Exists(Path.Combine(priorDir,"tdp-restore.txt")))throw new IOException(name+" · TDP RESTORE PENDING");
+                    var path=Path.Combine(priorDir,"settings.xml");
+                    if(File.Exists(path)){old=path;break;}
+                }
+                var initial=new Settings{StartAtLogin=false};
+                if(File.Exists(old))using(var stream=File.OpenRead(old)){
+                    var prior=(Settings)Serializer.Deserialize(stream);
+                    if(prior.PendingOff)throw new IOException("TEST16 / TEST15 / TEST14 / TEST13 / TEST12 / TEST11 / TEST10 / TEST09 / TEST08 / TEST07 / TEST06 / TEST05 / TEST04 / TEST03 / TEST02 / TEST01 / v0.6.4 · OFF pending");
+                    initial.Games=prior.Games;initial.Enabled=prior.Enabled;initial.BlackTheme=prior.BlackTheme;
+                    initial.Adaptive=prior.Adaptive.Where(g=>g!=null && g.Preview && initial.Games.Contains(g.File,StringComparer.OrdinalIgnoreCase)).ToList();
+                    Save(initial);
+                }
+                return initial;
+            }
             using (var stream = File.OpenRead(ConfigPath)) return (Settings)Serializer.Deserialize(stream);
         }
 
-        internal static void Save(Settings data)
-        {
+        static void ReplaceSettings(string path,Settings data){
+            string temp=path+".new";
+            using(var stream=File.Create(temp)){Serializer.Serialize(stream,data);stream.Flush(true);}
+            if(File.Exists(path))File.Replace(temp,path,null);
+            else File.Move(temp,path);
+        }
+        internal static void Save(Settings data){
             Directory.CreateDirectory(DirectoryPath);
-            string temp = ConfigPath + ".new";
-            using (var stream = File.Create(temp)) Serializer.Serialize(stream, data);
-            if (File.Exists(ConfigPath)) File.Replace(temp, ConfigPath, null);
-            else File.Move(temp, ConfigPath);
+            data.Generation=Math.Max(data.Generation+1,DateTime.UtcNow.Ticks);
+            try{
+                ReplaceSettings(ConfigPath,data);
+                Pending=false;delay=0;
+                try{File.Delete(Recovery);}catch{}
+            }catch(Exception e){
+                if(!(e is IOException || e is UnauthorizedAccessException))throw;
+                Pending=true;delay=delay==0?3:Math.Min(60,delay*2);
+                retryAt=DateTime.UtcNow.AddSeconds(delay);
+                ReplaceSettings(Recovery,data);
+                Log("SETTINGS RECOVERY SAVED · "+e.GetType().Name);
+            }
+        }
+        internal static bool Retry(Settings data,bool force=false){
+            if(!Pending || (!force && DateTime.UtcNow<retryAt))return false;
+            try{Save(data);return true;}
+            catch{Pending=true;retryAt=DateTime.UtcNow.AddSeconds(30);return false;}
         }
 
         internal static void Log(string line)
@@ -140,17 +196,20 @@ namespace OXP3Boost
             return GetClassName(wnd, b, b.Capacity) > 0 ? b.ToString() : "";
         }
 
-        internal static string Image(uint pid)
+        internal static string Image(uint pid){int error;return Image(pid,out error);}
+        internal static string Image(uint pid,out int error)
         {
+            error=0;
             IntPtr handle = OpenProcess(0x1000, false, pid);
-            if (handle == IntPtr.Zero) return null;
+            if(handle==IntPtr.Zero){error=Marshal.GetLastWin32Error();return null;}
             try {
                 var b = new StringBuilder(512);
                 uint len = (uint)b.Capacity;
                 if(QueryFullProcessImageName(handle,0,b,ref len))return b.ToString();
-                if(Marshal.GetLastWin32Error()!=122)return null;
+                error=Marshal.GetLastWin32Error();if(error!=122)return null;
                 b=new StringBuilder(32768);len=(uint)b.Capacity;
-                return QueryFullProcessImageName(handle,0,b,ref len)?b.ToString():null;
+                if(QueryFullProcessImageName(handle,0,b,ref len)){error=0;return b.ToString();}
+                error=Marshal.GetLastWin32Error();return null;
             } finally { CloseHandle(handle); }
         }
 
@@ -207,16 +266,17 @@ namespace OXP3Boost
         public bool VendorPending;
         public List<PlanRecord> Plans = new List<PlanRecord>();
         private static string FileName { get { return Path.Combine(Paths.DirectoryPath,"boost-policy.xml"); } }
+        private static readonly XmlSerializer LedgerXml=new XmlSerializer(typeof(BoostLedger));
         internal static BoostLedger Load()
         {
             if(!File.Exists(FileName))return new BoostLedger();
-            using(var f=File.OpenRead(FileName))return (BoostLedger)new XmlSerializer(typeof(BoostLedger)).Deserialize(f);
+            using(var f=File.OpenRead(FileName))return (BoostLedger)LedgerXml.Deserialize(f);
         }
         internal void Save()
         {
             Directory.CreateDirectory(Paths.DirectoryPath);
             string tmp=FileName+".new";
-            using(var f=File.Create(tmp))new XmlSerializer(typeof(BoostLedger)).Serialize(f,this);
+            using(var f=File.Create(tmp))LedgerXml.Serialize(f,this);
             if(File.Exists(FileName))File.Replace(tmp,FileName,null);else File.Move(tmp,FileName);
         }
         internal PlanRecord For(Guid id)
@@ -279,7 +339,7 @@ namespace OXP3Boost
                 ConsoleBoostStore.Read(ConsoleBoostStore.DefaultPath) == (mode!=Profile.Off);
         }
 
-        internal static Outcome Apply(Profile mode, Func<bool> wanted,bool cool=false)
+        internal static Outcome Apply(Profile mode, Func<bool> wanted,Stage stage=Stage.Smart)
         {
             bool on=mode!=Profile.Off;
             var state=BoostLedger.Load();
@@ -310,7 +370,7 @@ namespace OXP3Boost
                     if(PowerPolicy.Active()!=plan)throw new IOException(AppLang.T(79,"활성 전원 관리 옵션 변경 · 재시도 대기"));
                     if(on){state.VendorPending=true;state.Save();}
                     applying=true;
-                    PowerPolicy.Set(state,plan,mode,cool);
+                    PowerPolicy.Set(state,plan,mode,stage);
                 },wanted);
             }catch(Exception ex){
                 if(applying && on && state.For(plan).Pending){
@@ -329,7 +389,7 @@ namespace OXP3Boost
 
     internal static class Instance
     {
-        internal const int Version = 603;
+        internal const int Version = 715;
         internal static readonly int Query = RegisterWindowMessage("OXP3Boost.Instance.Version");
         internal static readonly int Show = RegisterWindowMessage("OXP3Boost.Instance.Show");
         internal static readonly int Upgrade = RegisterWindowMessage("OXP3Boost.Instance.Upgrade");
@@ -365,28 +425,15 @@ namespace OXP3Boost
 
         internal static string Startup(bool enabled)
         {
-            try { LoginTask.Configure(Application.ExecutablePath, enabled); }
-            catch (Exception ex) {
-                Paths.Log(AppLang.T(86,"로그인 예약 실패 ") + ex.HResult.ToString("X8") + " " + ex.Message);
-                if (!enabled) { UpdateRun(false); throw; }
-                UpdateRun(true);
-                return AppLang.T(87,"시작 앱만 등록 · FSE 확인 필요");
-            }
-            try { UpdateRun(false); }
-            catch (Exception ex) {
-                Paths.Log(AppLang.T(88,"이전 시작 앱 정리 실패 ") + ex.Message);
-                if (!enabled) throw;
-            }
-            return enabled ? AppLang.T(89,"로그인 예약 확인") : AppLang.T(90,"자동 시작 꺼짐");
+            LoginTask.Configure(LoginTask.Installed,enabled);
+            if(LoginTask.Registered()!=enabled)throw new IOException("v0.7.0 · Task Scheduler");
+            return enabled?AppLang.T(89,"로그인 예약 확인")+" · ADMIN":AppLang.T(90,"자동 시작 꺼짐");
         }
-
-        internal static string CheckStartup(bool enabled)
-        {
-            try { return Startup(enabled); }
-            catch (Exception ex) {
-                Paths.Log(AppLang.T(91,"시작 설정 확인 실패 ") + ex.ToString());
-                return AppLang.T(91,"시작 설정 확인 실패");
-            }
+        internal static string CheckStartup(bool enabled){
+            try{
+                if(LoginTask.Registered()!=enabled)return AppLang.T(91,"시작 설정 확인 실패");
+                return enabled?AppLang.T(89,"로그인 예약 확인")+" · ADMIN":AppLang.T(90,"자동 시작 꺼짐");
+            }catch{return AppLang.T(91,"시작 설정 확인 실패");}
         }
 
         internal static void AddStartMenuShortcut()
@@ -415,7 +462,7 @@ namespace OXP3Boost
             try { return gate.WaitOne(ms); } catch (AbandonedMutexException) { return true; }
         }
 
-        private const string ShowSignal = @"Local\OXP3Boost.Show.v0.6.4";
+        private const string ShowSignal = @"Local\OXP3Boost.Show.v0.7.0";
         internal static EventWaitHandle OpenSignal()
         {
             return new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignal);
@@ -593,14 +640,14 @@ namespace OXP3Boost
         private readonly EventWaitHandle showSignal = Instance.OpenSignal();
         private readonly ListBox games = new ListBox();
         private readonly Label summary = new Label(), notice = new Label();
-        private readonly Button add = new Button(), remove = new Button(), history = new Button(),
-            enable = new Button(), smartButton = new Button(), fullButton = new Button();
+        private readonly Button add = new Touch(), remove = new Touch(), history = new Touch(),
+            enable = new Touch();
         private readonly NotifyIcon tray = new NotifyIcon();
         private readonly System.Windows.Forms.Timer poll = new System.Windows.Forms.Timer();
         private bool busy, exiting;
         private int attempts;
         private Profile? attemptedTarget;
-        private Profile testMode;
+        
         private string testedPolicy;
         private bool targetVerified;
         private Guid lastPlan;private DateTime nextPlanCheck;
@@ -620,8 +667,8 @@ namespace OXP3Boost
         private void UpdateStartupDisplay(string info)
         {
             startupInfo = info;
-            startup.Text = AppLang.T(99,"로그인 시 시작") + Environment.NewLine + info;
-            startup.ForeColor = (info==AppLang.T(91,"시작 설정 확인 실패")) || (info==AppLang.T(87,"시작 앱만 등록 · FSE 확인 필요")) ? Color.DarkRed : SystemColors.ControlText;
+            startup.Text = WindowsStartLabel() + Environment.NewLine + info;
+            PaintStartup();
         }
 
         private void ChangeStartup(object sender, EventArgs args)
@@ -630,78 +677,100 @@ namespace OXP3Boost
             changingStartup = true;
             bool prior = settings.StartAtLogin;
             try {
+                if(!Device.Admin()){
+                    startup.Checked=prior;
+                    MessageBox.Show(this,L("앱을 트레이에서 종료한 후 Start-Admin.cmd로 다시 열어 주세요.|Quit from the tray and reopen with Start-Admin.cmd.|トレイから終了し Start-Admin.cmd で再起動してください。|请从托盘退出并用 Start-Admin.cmd 重新启动。|Sal desde la bandeja y abre Start-Admin.cmd.|Saia pela bandeja e abra Start-Admin.cmd.|Im Infobereich beenden und Start-Admin.cmd öffnen.|Quittez depuis la zone de notification et lancez Start-Admin.cmd."),WindowsStartLabel());
+                    return;
+                }
+                if(startup.Checked && MessageBox.Show(this,
+                    L("관리자 권한으로 로그인 시 자동 시작할까요? Program Files에 v0.7.0를 복사하고 기존 0.6.4 및 TEST08·09·10·11·12·13·14·15·16 로그인 작업은 해제할 때까지 일시 중지합니다.|Start elevated at sign-in? Copies v0.7.0 to Program Files and pauses 0.6.4, TEST08, TEST09, TEST10, TEST11, TEST12, TEST13, TEST14, TEST15 and TEST16 logon tasks until disabled.|ログイン時に管理者として起動しますか？Program Files にコピーし、解除まで 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 のタスクを停止します。|登录时以管理员身份启动？复制到 Program Files，关闭前暂停 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 任务。|¿Iniciar como administrador? Se copiará a Program Files y se pausará la tarea 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 hasta desactivar.|Iniciar como administrador? Copia para Program Files e pausa a tarefa 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 até desativar.|Beim Anmelden mit Adminrechten starten? Kopie in Program Files. Aufgabe 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 wird bis zum Abschalten pausiert.|Démarrer en administrateur à la connexion ? Copie dans Program Files et suspend la tâche 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 jusqu’à désactivation."),
+                    "Smart Boost v0.7.0",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){startup.Checked=prior;return;}
                 string info = Instance.Startup(startup.Checked);
-                settings.StartAtLogin = startup.Checked;
+                settings.StartAtLogin = startup.Checked;BootLog.Add("LOGIN SET",0,"",startup.Checked?"ON":"OFF");
                 Paths.Save(settings);
                 UpdateStartupDisplay(info);
                 EventLine(info);
-                Say((info==AppLang.T(87,"시작 앱만 등록 · FSE 확인 필요")) ? AppLang.T(102,"로그인 작업 등록 실패 · Windows 설정에서 이 앱을 로그인 시 시작으로 지정하세요.") : info);
+                Say(info);
             } catch (Exception ex) {
+                try{prior=LoginTask.Registered();}catch{}
                 settings.StartAtLogin = prior;
                 startup.Checked = prior;
-                UpdateStartupDisplay(Instance.CheckStartup(prior));
+                UpdateStartupDisplay(Instance.CheckStartup(settings.StartAtLogin));
                 ShowError(ex);
             } finally { changingStartup = false; }
         }
 
         internal MainWindow(Settings data, string origin, string registration)
         {
-            settings = data;
+            settingsOpen=origin!="LOGIN"; settings = data;Dark=data.BlackTheme;
             launchInfo = origin;
             policy = new WatchPolicy(data.PendingOff);
-            Text = "OXP3 CPU Boost";
-            Icon = SystemIcons.Application;
+            Text = "OXP3 Smart Boost 0.7.0";
+            try{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;}catch{Icon=SystemIcons.Application;}
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 10F);
             ClientSize = new Size(680, 388);
             MinimumSize = new Size(650, 410);
-            AutoScaleMode = AutoScaleMode.Font;
+            AutoScaleMode = AutoScaleMode.Dpi;
 
             summary.Dock = DockStyle.Fill;
             summary.TextAlign = ContentAlignment.MiddleLeft;
             games.Dock = DockStyle.Fill;
-            games.HorizontalScrollbar = true;
+            games.HorizontalScrollbar = false;
             games.IntegralHeight = false;
-            games.Font = new Font("Segoe UI", 14F);
+            games.Font = new Font("Segoe UI", 11F);
+            games.DrawMode=DrawMode.OwnerDrawFixed;
+            games.DrawItem+=DrawGameRow;
+            games.FontChanged+=delegate{MeasureRows();};
+            games.HandleCreated+=delegate{MeasureRows();};
             games.SelectionMode = SelectionMode.One;
-            games.SelectedIndexChanged += delegate { DrawButtons(); };
+            games.SelectedIndexChanged += delegate { if(!reloading)ChooseProfile(); };
             notice.Dock = DockStyle.Fill;
             notice.TextAlign = ContentAlignment.MiddleLeft;
 
             SetButton(add, AppLang.T(103,"실행 중인 게임 등록"), delegate { EditList(PickGame); });
-            SetButton(remove, AppLang.T(104,"선택 삭제"), delegate { EditList(RemoveGame); });
+            SetButton(remove, AppLang.T(104,"선택 삭제"), delegate { ConfirmRemoval(); });
             SetButton(history, AppLang.T(32,"코어 클럭 · 진단"), async delegate { await OpenDiagnostics(); });
-            SetButton(smartButton, AppLang.T(105,"Smart로 설정"), delegate { ChangeMode(false); });
-            SetButton(fullButton, AppLang.T(106,"Full로 설정"), delegate { ChangeMode(true); });
             SetButton(enable, AppLang.T(107,"자동 감시 시작"), delegate { ToggleWatcher(); });
-            var minimize = new Button();
+            var minimize = new Touch();
             SetButton(minimize, AppLang.T(65,"창 숨기기"), (s, e) => HideSettings());
 
             startup.Checked = data.StartAtLogin;
             UpdateStartupDisplay(registration);
             startup.CheckedChanged += ChangeStartup;
-            var quit = new Button();
+            var quit = new Touch();
             SetButton(quit, AppLang.T(108,"앱 종료"), delegate { ExitUtility(); });
             BuildTouchLayout(startup,minimize,quit);
+            Shown+=delegate{DrawButtons();};
+            ApplyTheme();
 
             var trayMenu = new ContextMenuStrip();
             trayMenu.Items.Add(AppLang.T(109,"설정 열기"), null, delegate { ShowSettings(); });
             trayMenu.Items.Add(AppLang.T(110,"로그 열기"), null, delegate { OpenLog(); });
             trayMenu.Items.Add(AppLang.T(111,"종료"), null, delegate { ExitUtility(); });
             tray.ContextMenuStrip = trayMenu;
-            tray.Icon = SystemIcons.Application;
+            tray.Icon = Icon;
             tray.Visible = true;
             tray.DoubleClick += delegate { ShowSettings(); };
             poll.Interval = 800;
-            poll.Tick += async delegate { ConsumeOpenRequest(); await CheckGames(); };
+            poll.Tick += async delegate { UsageLog.Poll();if(Paths.Pending)Paths.Retry(settings);ConsumeOpenRequest(); await CheckGames(); };
+            
             poll.Start();
-            Paths.Log("v0.6.4 " + launchInfo + " · " + startupInfo + " · " +
+            Paths.Log("v0.7.0 " + launchInfo + " · " + startupInfo + " · " +
                 (settings.Enabled ? AppLang.T(112,"감시 중") : AppLang.T(113,"감시 꺼짐")) + AppLang.T(114," · 등록 ") + settings.Games.Count);
             EventLine(launchInfo + " · " + startupInfo);
+            try{
+                using(var identity=System.Security.Principal.WindowsIdentity.GetCurrent()){
+                    bool elevated=new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+                    BootLog.Add("APP",0,"",elevated?"ADMIN":"STANDARD");
+                    adminMissing=!elevated;
+                    if(!elevated)EventLine("CPU · ADMIN REQUIRED");
+                }
+            }catch{}
 
             ReloadList();
             if (settings.PendingOff) Say(AppLang.T(115,"이전 세션의 OFF 예약을 확인합니다."));
-            else if (settings.Enabled) Say(AppLang.T(116,"등록한 게임이 실행되면 CPU 부스트를 켭니다."));
+            else if (settings.Enabled) Say(AppLang.T(112,"감시 중")+"  ·  "+EditLabel());
             else Say(settings.Games.Count == 0 ? AppLang.T(117,"게임 EXE를 등록한 뒤 자동 감시 시작을 누르세요.") : AppLang.T(118,"자동 감시 시작을 누르세요."));
         }
 
@@ -717,19 +786,12 @@ namespace OXP3Boost
 
         private void DrawButtons()
         {
-            bool editable = !testActive && !policy.Pending && !busy && !handover && !exitRequested;
+            bool editable = !runningSession && !testActive && !policy.Pending && !busy && !handover && !exitRequested;
             add.Enabled = browse.Enabled = editable && !testActive;
             cycle.Enabled = !testActive && !busy;
             remove.Enabled = editable && games.SelectedIndex >= 0;
-            int i=games.SelectedIndex;
-            bool selected=i>=0 && i<settings.Games.Count;
-            bool full=selected && Profiles.IsFull(settings,settings.Games[i]);
-            bool canChange=selected && !busy && !testActive && !exiting && !handover;
-            smartButton.Enabled=canChange && full;
-            fullButton.Enabled=canChange && !full;
-            smartButton.Text=selected && !full?AppLang.T(119,"✓  Smart  ·  기본"):AppLang.T(105,"Smart로 설정");
-            fullButton.Text=full?"✓  Full":AppLang.T(106,"Full로 설정");
-            cycle.Text=AppLang.T(120,"간편 테스트 · ")+(full?"Full":"Smart");
+
+            cycle.Text=AppLang.T(120,"간편 테스트 · ")+"CPU";
             history.Enabled = true;
             enable.Enabled = !testActive && !busy && (settings.Enabled || (settings.Games.Count > 0));
             enable.Text = settings.Enabled ? AppLang.T(121,"자동 감시 중지") : AppLang.T(107,"자동 감시 시작");
@@ -737,6 +799,8 @@ namespace OXP3Boost
             summary.Text = launchInfo + "   ·   " + state + AppLang.T(122,"   ·   등록 ") +
                 settings.Games.Count + AppLang.T(123,"개") + (policy.Pending ? "   ·   "+(targetVerified && attemptedTarget.HasValue ? attemptedTarget.Value.ToString()+HeatBadge() : AppLang.T(124,"전환 확인 중")) : "");
             tray.Text = "OXP3 CPU Boost — " + state;
+            summary.ForeColor=Ink;
+            DrawHome(editable);
         }
 
         private void Say(string text)
@@ -745,34 +809,19 @@ namespace OXP3Boost
             DrawButtons();
         }
 
-        private void ChangeMode(bool full)
-        {
-            int i=games.SelectedIndex;
-            if(i<0 || busy || testActive || exiting || handover)return;
-            string file=settings.Games[i];
-            bool before=Profiles.IsFull(settings,file);
-            if(before==full)return;
-            try{
-                Profiles.Choose(settings,file,full);
-                Paths.Save(settings);
-            }catch(Exception e){Profiles.Choose(settings,file,before);ShowError(e);return;}
-            ResetAttempts();
-            ReloadList(i);
-            var msg=Path.GetFileName(file)+" · "+(full?"Full":"Smart")+AppLang.T(33," 저장");
-            EventLine(msg);Say(msg);
-        }
-
         private void ReloadList(int select=0)
         {
-            games.BeginUpdate();
+            reloading=true;games.BeginUpdate();
             try
             {
                 games.Items.Clear();
                 foreach (var file in settings.Games)
-                    games.Items.Add((Profiles.IsFull(settings,file)?"[Full]   ":"[Smart]   ")+Path.GetFileName(file)+"    ·    "+file);
+                    games.Items.Add(MenuRow(file));
+                MeasureRows();
                 if(games.Items.Count>0)games.SelectedIndex=Math.Max(0,Math.Min(select,games.Items.Count-1));
             }
-            finally { games.EndUpdate(); }
+            finally { games.EndUpdate();reloading=false; }
+            
             DrawButtons();
         }
 
@@ -814,7 +863,7 @@ namespace OXP3Boost
             if (exitRequested) { exitRequested = false; exitPolicy.Reset(); }
             settingsOpen = true;
             if (WindowState == FormWindowState.Minimized) WindowState = restoreState;
-            if (!Visible) Show();
+            if (!Visible) {Show();DrawButtons();}
             else Native.ShowWindow(Handle, 5);
         }
 
@@ -833,14 +882,14 @@ namespace OXP3Boost
             try
             {
                 if (!File.Exists(Paths.LogPath)) Paths.Log(AppLang.T(126,"로그를 열었습니다."));
-                Process.Start("notepad.exe", "\"" + Paths.LogPath + "\"");
+                Process.Start(Path.Combine(Environment.SystemDirectory,"notepad.exe"), "\"" + Paths.LogPath + "\"");
             }
             catch (Exception e) { ShowError(e); }
         }
 
         private void EditList(Action update)
         {
-            if (busy || policy.Pending || exiting || testActive || handover) return;
+            if (busy || runningSession || policy.Pending || exiting || testActive || handover) return;
             busy=true;
             try { update(); }
             finally { busy=false; DrawButtons(); }
@@ -862,7 +911,7 @@ namespace OXP3Boost
                     }
                     Paths.Save(settings);
                     ReloadList(settings.Games.FindIndex(p=>Native.Same(p,dialog.FileNames.Last())));
-                    Say(AppLang.T(128,"새 게임은 Smart로 등록됩니다. 게임을 선택한 뒤 Full로 변경할 수 있습니다."));
+                    Say(AppLang.T(112,"감시 중")+"  ·  "+EditLabel());
                 }
                 catch (Exception e) { settings.Games = saved; ReloadList(); ShowError(e); }
             }
@@ -876,10 +925,12 @@ namespace OXP3Boost
             bool full=Profiles.IsFull(settings,original);
             Profiles.Choose(settings,original,false);
             settings.Games.RemoveAt(selected);
+            var previousProfiles=settings.Adaptive;
+            settings.Adaptive=previousProfiles.Where(g=>!Native.Same(g.File,original)).ToList();
             bool prior=settings.Enabled;
             if(settings.Games.Count==0)settings.Enabled=false;
             try { Paths.Save(settings); ReloadList(selected); Say(AppLang.T(129,"선택한 등록을 삭제했습니다.")); }
-            catch (Exception e) { settings.Enabled=prior; settings.Games.Insert(selected, original); Profiles.Choose(settings,original,full); ReloadList(selected); ShowError(e); }
+            catch (Exception e) { settings.Enabled=prior; settings.Adaptive=previousProfiles; settings.Games.Insert(selected, original); Profiles.Choose(settings,original,full); ReloadList(selected); ShowError(e); }
         }
 
         private void ToggleWatcher()
@@ -888,6 +939,7 @@ namespace OXP3Boost
             try
             {
                 Paths.Save(settings);
+
                 ResetAttempts();
                 Say(settings.Enabled ? AppLang.T(130,"등록한 EXE를 감시 중입니다.") :
                     policy.Pending ? AppLang.T(131,"새 게임 감시를 중지했습니다. 현재 세션 종료 뒤 OFF를 확인합니다.") : AppLang.T(132,"자동 감시를 중지했습니다."));
@@ -925,9 +977,9 @@ namespace OXP3Boost
             nextAttempt = DateTime.MinValue;
         }
 
-        private async Task<Outcome> Apply(Profile mode, Func<bool> stillWanted,bool cool=false)
+        private async Task<Outcome> Apply(Profile mode, Func<bool> stillWanted,Stage stage=Stage.Smart)
         {
-            try { return await Task.Run(() => BackgroundBoost.Apply(mode, stillWanted,cool)); }
+            try { return await Task.Run(() => BackgroundBoost.Apply(mode, stillWanted,stage)); }
             catch (Exception e) { return new Outcome(false, e.Message); }
         }
 
@@ -936,6 +988,29 @@ namespace OXP3Boost
             EventLine((outcome.Verified?AppLang.T(133,"확인  "):AppLang.T(134,"미확인  "))+outcome.Message);
             Paths.Log((outcome.Verified ? AppLang.T(135,"확인: ") : AppLang.T(136,"미확인: ")) + outcome.Message);
             Say(outcome.Message);
+        }
+
+        DateTime cpuReport;
+        readonly ScanNotice scanNotice=new ScanNotice();
+        string pathNotice="";
+        void UpdateScan(Match current){
+            var fault=GameScan.Fault;
+            bool unknown=current==Match.Unknown;
+            string detail=fault==null?"SCAN":fault.Detail;
+            bool show=scanNotice.Observe(unknown,detail,DateTime.UtcNow);
+            if(scanNotice.Transition){
+                string label=unknown?"PATH PENDING":current==Match.NotRunning?"PATH ENDED":"PATH RESOLVED";
+                if(!unknown)detail=scanNotice.Previous;
+                EventLine(label+"  "+detail);Paths.Log(label+"  "+detail);
+                BootLog.Add(label,0,"",detail);
+                if(pathNotice!="" && notice.Text==pathNotice)notice.Text="";
+                pathNotice="";
+            }
+            if(!show || pathNotice!="")return;
+            string reason=fault!=null && fault.Access?
+                L("실행 파일 경로 접근 거부 · 실행 권한 확인|EXE access denied · check privileges|EXE アクセス拒否 · 権限を確認|EXE 访问被拒绝 · 检查权限|Acceso al EXE denegado|Acesso ao EXE negado|EXE-Zugriff verweigert|Accès EXE refusé"):
+                L("프로세스 확인 재시도 중|Checking process again|プロセスを再確認中|重新检查进程|Revisando proceso|Verificando processo|Prozessprüfung läuft|Vérification du processus");
+            pathNotice=reason+"  "+detail;Say(pathNotice);
         }
 
         private async Task CheckGames()
@@ -947,17 +1022,17 @@ namespace OXP3Boost
             busy = true;
             try
             {
-                string[] paths = testActive ? settings.Games.Concat(new[]{testPath}).ToArray() : settings.Games.ToArray();
-                string[] full=settings.FullGames.ToArray();
-                if(testActive && testMode==Profile.Full)full=full.Concat(new[]{testPath}).ToArray();
+                // 0.6.4 watcher sees only registered, non-SIM games allowed to own CPU policy.
+                string[] paths = testActive ? settings.Games.Concat(new[]{testPath}).ToArray() :
+                    settings.Games.Where(f=>GamePower.For(settings,f).OwnsCpu).ToArray();
+                string[] full=new string[0];
                 Func<Profile?> sample=()=>GameScan.Detect(paths,full);
                 var detected=await Task.Run(sample);
                 var current=!detected.HasValue?Match.Unknown:detected==Profile.Off?Match.NotRunning:Match.Running;
-                if (current == Match.Unknown && lastMatch != Match.Unknown)
-                    Say(AppLang.T(138,"실행 파일 경로를 읽을 수 없어 상태를 유지합니다. 게임과 실행 권한이 같은지 확인해 주세요."));
+                if(!testActive)UpdateScan(current);
                 if ((exitRequested || handover) && exitPolicy.Ready(current, policy.Pending, testActive, DateTime.UtcNow)) {
                     // Recheck after the asynchronous sample, immediately before releasing our own monitor.
-                    if (Processes.Find(paths)==Match.NotRunning) { exiting=true; Close(); return; }
+                    if (Processes.Find(settings.Games.ToArray())==Match.NotRunning) { exiting=true; Close(); return; }
                     return;
                 }
                 if (!testActive && current==Match.NotRunning) observedIdle=true;
@@ -967,7 +1042,7 @@ namespace OXP3Boost
                         Native.GetForegroundWindow()==Handle) HideSettings();
                 }
                 if(!testActive && current==Match.Running) RecordForeground();
-                else { lastForegroundPid=0;fpsGame=0; }
+                else { lastForegroundPid=0;gamePid=0; }
                 if(current!=lastMatch) {
                     string change=current==Match.Running?AppLang.T(139,"등록 프로세스 실행 감지"):current==Match.NotRunning?AppLang.T(140,"등록 프로세스 종료 감지"):AppLang.T(141,"등록 경로 확인 대기");
                     EventLine(change);
@@ -995,13 +1070,17 @@ namespace OXP3Boost
                     ResetAttempts();
                     attemptedTarget = target;
                 }
-                bool lower=target==Profile.Smart && runningSession && lastProfile==Profile.Smart && heat.Cool;
+                Stage desired=target==Profile.Smart && runningSession && lastProfile==Profile.Smart?heat.Level:Stage.Smart;
                 if(targetVerified){
                     if(!on)return;
                     bool repair=await NeedsRepair(target);
-                    if(target==Profile.Smart && lower!=appliedLower)repair=true;
+                    if(target==Profile.Smart && desired!=appliedStage)repair=true;
                     if(!repair && DateTime.UtcNow<nextPlanCheck)return;
                     if(!repair && await Task.Run(()=>BackgroundBoost.Matches(lastPlan,target))){
+                        if(!testActive && DateTime.UtcNow>=cpuReport){
+                            cpuReport=DateTime.UtcNow.AddSeconds(60);
+                            BootLog.Add("CPU CHECK",gamePid,GameScan.Matched,appliedStage+" DB ON AC2 DC2 "+Temp()+" "+heat.Detail());
+                        }
                         nextPlanCheck=DateTime.UtcNow.AddSeconds(8);
                         return;
                     }
@@ -1017,16 +1096,23 @@ namespace OXP3Boost
                 bool probing=testActive;
                 string[] registered=settings.Games.ToArray();
                 var outcome = await Apply(target, () => sample()==target &&
-                    (!probing || Processes.Find(registered)==Match.NotRunning),lower);
+                    (!probing || Processes.Find(registered)==Match.NotRunning),desired);
+                if(!probing){
+                    string details=outcome.Verified?(on?desired.ToString()+" DB ON AC2 DC2":"DB OFF AC0 DC0"):"retry "+attempts;
+                    BootLog.Add(outcome.Verified?(on?"CPU APPLIED":"CPU OFF"):"CPU WAIT",gamePid,"",details);
+                }
                 if (outcome.Verified)
                 {
                     targetVerified = true;lastPlan=planAtStart;nextPlanCheck=DateTime.UtcNow.AddSeconds(8);
                     attempts=0;nextAttempt=DateTime.MinValue;
-                    bool stageChanged=target==Profile.Smart && lastProfile==Profile.Smart && runningSession && appliedLower!=lower;
-                    appliedLower=lower;
-                    if(stageChanged){segmentCaps="";lastStage=DateTime.UtcNow;if(lower)limitEvents++;}
+                    bool stageChanged=target==Profile.Smart && lastProfile==Profile.Smart && runningSession && appliedStage!=desired;
+                    appliedStage=desired;
+                    if(stageChanged){segmentCaps="";lastStage=DateTime.UtcNow;limitEvents++;}
                     await VerifiedRecord(target,planAtStart);
-                    if(stageChanged)DiagnosticEvent((lower?AppLang.T(143,"저발열 적용 · "):AppLang.T(144,"기본 복귀 · "))+segmentCaps);
+                    if(stageChanged){
+                        DiagnosticEvent(StageName(desired)+" · "+segmentCaps);
+                        BootLog.Add("CPU STAGE",gamePid,GameScan.Matched,desired+" "+Temp()+" "+heat.Detail()+" "+segmentCaps.Replace("/","-"));
+                    }
                     if(testActive && on) {testedPolicy=outcome.Message.Split(new[]{" · Windows"},StringSplitOptions.None)[0];testSawOn=true;stopProbe.Set();EventLine(AppLang.T(145,"시험 ON 확인 · 시험 프로세스 종료 요청"));}
 
                     if (!on)
@@ -1054,7 +1140,7 @@ namespace OXP3Boost
             {
                 if (notice.Text != e.Message) ShowError(e);
             }
-            finally { busy = false; if (!IsDisposed) DrawButtons(); }
+            finally { busy = false; if (!IsDisposed && Visible) DrawButtons(); }
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -1068,6 +1154,7 @@ namespace OXP3Boost
 
             EndCycle();
             poll.Stop();
+
             StopSampling();
             showSignal.Dispose();
             tray.Visible = false;
@@ -1080,11 +1167,11 @@ namespace OXP3Boost
             // Observation only. Never activate, minimize or close the foreground process.
             uint pid;
             Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out pid);
-            if (pid == lastForegroundPid) return;
+            if(pid==lastForegroundPid && (gamePid!=0 || pid==0))return;
             lastForegroundPid = pid;
             string image = pid == 0 ? null : Native.Image(pid);
-            fpsGame=!String.IsNullOrEmpty(image) && settings.Games.Any(path=>
-                Native.Same(image,path) || image.StartsWith(Path.GetDirectoryName(path)+"\\",StringComparison.OrdinalIgnoreCase))?pid:0;
+            gamePid=!String.IsNullOrEmpty(image) && settings.Games.Any(path=>
+                Native.Same(image,path) && GamePower.For(settings,path).OwnsCpu)?pid:0;
         }
 
         private void ExitUtility()
@@ -1102,7 +1189,7 @@ namespace OXP3Boost
     internal sealed partial class MainWindow
     {
         private readonly Label events = new Label();
-        private readonly Button cycle = new Button(), browse = new Button();
+        private readonly Button cycle = new Touch(), browse = new Touch();
         private readonly List<string> recent=new List<string>();
         private Form processForm;
         private string testPath;
@@ -1117,44 +1204,6 @@ namespace OXP3Boost
             recent.Insert(0,DateTime.Now.ToString("HH:mm:ss")+"  "+text);
             if(recent.Count>5)recent.RemoveAt(5);
             events.Text=String.Join(Environment.NewLine,recent.ToArray());
-        }
-
-        private void BuildTouchLayout(CheckBox startup,Button minimize,Button quit)
-        {
-            WindowState=FormWindowState.Maximized;
-            Font=new Font("Segoe UI",12F);
-            var grid=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=3,RowCount=8,Padding=new Padding(12)};
-            for(int i=0;i<3;i++)grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,33.33F));
-            foreach(float n in new float[]{10,7,22,11,11,11,10,18})grid.RowStyles.Add(new RowStyle(SizeType.Percent,n));
-            var title=new Label { Text="Smart Boost 0.6.4",Font=new Font("Segoe UI",15F,FontStyle.Bold),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
-            
-            var languageBox=new System.Windows.Forms.ComboBox { DropDownStyle=System.Windows.Forms.ComboBoxStyle.DropDownList, Width=160, AccessibleName="Language" };
-            languageBox.Items.AddRange(AppLang.Names);
-            languageBox.SelectedIndex=AppLang.Saved;
-            languageBox.SelectionChangeCommitted += delegate {
-                try { System.Windows.Forms.MessageBox.Show(this,AppLang.Save(languageBox.SelectedIndex),"Language"); }
-                catch(System.Exception err) { System.Windows.Forms.MessageBox.Show(this,err.Message,"Language"); }
-            };
-            var left=new Panel { Dock=DockStyle.Fill };
-            languageBox.Dock=DockStyle.Right;
-            left.Controls.Add(title); left.Controls.Add(languageBox);
-            grid.Controls.Add(left,0,0);
-            var inspect=new Button();
-            SetButton(inspect,AppLang.T(152,"현재 상태 읽기"),async delegate{await InspectFse();});
-            inspect.Dock=DockStyle.Fill;SetButton(cycle,AppLang.T(153,"간편 테스트"),async delegate {await QuickTest();}); cycle.Dock=DockStyle.Fill;grid.Controls.Add(cycle,1,0);grid.Controls.Add(startup,2,0);
-            grid.Controls.Add(summary,0,1);grid.SetColumnSpan(summary,3);
-            grid.Controls.Add(games,0,2);grid.SetColumnSpan(games,3);
-            SetButton(browse,AppLang.T(154,"파일로 EXE 등록…"),delegate {EditList(AddGame);});
-            
-            var buttons=new Button[]{smartButton,fullButton,remove,add,browse,enable,history,inspect,minimize};
-            smartButton.Font=fullButton.Font=new Font("Segoe UI",12F,FontStyle.Bold);
-            for(int i=0;i<buttons.Length;i++){var b=buttons[i];b.AutoSize=false;b.Dock=DockStyle.Fill;grid.Controls.Add(b,i%3,3+i/3);}
-            grid.Controls.Add(notice,0,6);grid.SetColumnSpan(notice,3);
-            events.Dock=DockStyle.Fill;events.AutoEllipsis=true;events.Font=new Font("Segoe UI",10F);
-            grid.Controls.Add(events,0,7);grid.SetColumnSpan(events,2);quit.Dock=DockStyle.Fill;grid.Controls.Add(quit,2,7);
-            Controls.Add(grid);
-            SetupDiagnostics(grid);
-            EventLine(AppLang.T(155,"창을 닫아도 감시는 계속됩니다. 다시 열려면 OXP3Boost.exe를 실행하세요."));
         }
 
         private void PickGame()
@@ -1183,7 +1232,7 @@ namespace OXP3Boost
                 f.CancelButton = cancel;
                 f.Controls.Add(list);
                 f.Controls.Add(actions);
-                processForm = f;
+                ColorTree(f,Surface);processForm = f;
                 try {
                     if(f.ShowDialog(this)!=DialogResult.OK || list.SelectedItem==null)return;
                     string path=(string)list.SelectedItem;
@@ -1193,7 +1242,7 @@ namespace OXP3Boost
                     }
                     ReloadList(settings.Games.FindIndex(p=>Native.Same(p,path)));
                     EventLine(AppLang.T(159,"게임 등록  ")+Path.GetFileName(path));
-                    Say(AppLang.T(160,"새 게임 기본값은 Smart입니다. 선택한 게임만 Full로 전환할 수 있습니다."));
+                    Say(AppLang.T(112,"감시 중")+"  ·  "+EditLabel());
                 }catch(Exception e){ShowError(e);}finally{processForm=null;}
             }
         }
@@ -1220,13 +1269,21 @@ namespace OXP3Boost
                 }
                 UpdateStartupDisplay(Instance.CheckStartup(settings.StartAtLogin));
                 EventLine(launchInfo + " · " + startupInfo);
+            try{
+                using(var identity=System.Security.Principal.WindowsIdentity.GetCurrent()){
+                    bool elevated=new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+                    BootLog.Add("APP",0,"",elevated?"ADMIN":"STANDARD");
+                    adminMissing=!elevated;
+                    if(!elevated)EventLine("CPU · ADMIN REQUIRED");
+                }
+            }catch{}
                 EventLine(msg);Say(msg);
             }catch(Exception e){ShowError(e);}finally{busy=false;DrawButtons();}
         }
 
         private async Task QuickTest()
         {
-            if (testActive || busy) return;
+            if (testActive || busy || runningSession) return;
             try {
                 Match current=Processes.Find(settings.Games.ToArray());
                 if(current!=Match.NotRunning || policy.Pending){
@@ -1239,10 +1296,9 @@ namespace OXP3Boost
 
         private async Task StartCycle()
         {
-            if(busy || testActive || policy.Pending)return;
+            if(busy || runningSession || testActive || policy.Pending)return;
             try {
                 if(Processes.Find(settings.Games.ToArray())!=Match.NotRunning){Say(AppLang.T(162,"등록 게임을 종료한 뒤 시험해 주세요."));return;}
-                testMode=games.SelectedIndex>=0 && Profiles.IsFull(settings,settings.Games[games.SelectedIndex])?Profile.Full:Profile.Smart;
                 busy=true;Say(AppLang.T(163,"백그라운드 OFF 상태 확인 중"));
                 var baseline=await Apply(Profile.Off,()=>Processes.Find(settings.Games.ToArray())==Match.NotRunning);
                 Report(baseline);busy=false;
@@ -1315,55 +1371,18 @@ namespace OXP3Boost
                 try { SelfTest.Run(); return 0; }
                 catch (Exception e) { Paths.Log(e.Message); return 2; }
             }
-            if (args.Any(x => x == "--register-install"))
-            {
-                try { Instance.RegisterInstallation(); return 0; }
-                catch (Exception e) { Paths.Log(e.ToString()); MessageBox.Show(e.Message, AppLang.T(167,"OXP3 설치 등록")); return 1; }
-            }
-            // Install a stable copy so login and Steam FSE reopening survive moving the download.
-            string folder=Path.Combine(Paths.DirectoryPath, "v0.6.4");
-            string installed=Path.Combine(folder, "OXP3Boost-v0.6.4.exe");
-            bool atInstalled = Native.Same(Application.ExecutablePath, installed);
-            bool scheduled = args.Contains(LoginTask.Argument);
-            bool login = scheduled || args.Contains("--login");
-            string origin = (scheduled ? AppLang.T(168,"자동 시작") : login ? AppLang.T(169,"시작 앱 실행") : AppLang.T(170,"수동 시작"))
-                + " " + DateTime.Now.ToString("HH:mm:ss");
-            if (login) Paths.Log("v0.6.4 " + origin + AppLang.T(171," · 진입"));
-            if (login && atInstalled) {
-                try {
-                    if (!Paths.Load().StartAtLogin) {
-                        Paths.Log(AppLang.T(172,"로그인 시 시작 해제 상태 · 실행 생략"));
-                        return 0;
-                    }
-                } catch (Exception ex) { Paths.Log(ex.ToString()); return 1; }
-            }
-            bool worker = atInstalled && (args.Contains("--resident") || login);
-            if (!worker) {
-                string temp=null;
-                try {
-
-                    Directory.CreateDirectory(folder);
-                    if (!File.Exists(installed)) {
-                        temp=Path.Combine(folder, Guid.NewGuid().ToString("N")+".tmp");
-                        File.Copy(Application.ExecutablePath, temp);
-                        try { File.Move(temp, installed); }
-                        catch (IOException) { if (!File.Exists(installed)) throw; }
-                    }
-                    if (login) {
-                        Process.Start(installed, "--login");
-                        return 0;
-                    }
-                    return SettingsLaunch.Open(installed);
-                } catch (Exception e) {
-                    Paths.Log(e.ToString());
-                    if (!login) MessageBox.Show(e.Message,AppLang.T(173,"OXP3 CPU Boost 설치"));
-                    return 1;
-                } finally { if(temp!=null && File.Exists(temp)) File.Delete(temp); }
-            }
+            bool login=args.Contains(LoginTask.Argument);
+            if(login && (!Native.Same(Application.ExecutablePath,LoginTask.Installed) || !Device.Admin()))return 1;
+            string origin=login?"LOGIN":"v0.7.0";
             using (var gate = new Mutex(false, "Local\\OXP3Boost-25BB67E8"))
             {
 
-                try { if (!Instance.TakeOrShow(gate,true)) return 0; }
+                try { if (!Instance.Own(gate,0)){
+                    if(login)return 0;
+                    try{using(var ev=EventWaitHandle.OpenExisting(@"Local\OXP3Boost.Show.v0.7.0")){ev.Set();return 0;}}
+                    catch(WaitHandleCannotBeOpenedException){}
+                    MessageBox.Show("OXP3 Smart Boost · "+MainWindow.L("실행 중인 버전을 먼저 종료하세요.|Exit the running version first.|起動中のバージョンを終了してください。|请先退出运行中的版本。|Cierra la versión activa.|Feche a versão ativa.|Aktive Version zuerst schließen.|Fermez la version active."));return 0;
+                } }
                 catch (Exception e) { Paths.Log(e.ToString()); return 1; }
                 try
                 {
@@ -1372,18 +1391,23 @@ namespace OXP3Boost
                     Application.SetCompatibleTextRenderingDefault(false);
                     var config = Paths.Load();
                     var recovery=BoostLedger.Load();
-                    config.FullGames.RemoveAll(file=>!config.Games.Any(p=>Native.Same(file,p)));
-                    if(recovery.VendorPending || recovery.Plans.Any(r=>r.Pending || r.Caps.Count>0 || r.NeedsApply))config.PendingOff=true;
-                    string registration = Instance.CheckStartup(config.StartAtLogin);
-                    try { Instance.RetireOldUpdate(); }
-                    catch (Exception ex) { Paths.Log(AppLang.T(174,"이전 등록 확인 실패 ") + ex.Message); }
-                    if (!login) Instance.AddStartMenuShortcut();
-                    Application.Run(new MainWindow(config, origin, registration));
+                    config.FullGames.Clear();
+                    if(!Device.Model())throw new IOException("OXP3 · ONEXPLAYER 3 only");
+                    if((recovery.VendorPending || recovery.Plans.Any(r=>r.Pending || r.Caps.Count>0 || r.NeedsApply)))config.PendingOff=true;
+                    string registration;
+                    try{
+                        config.StartAtLogin=LoginTask.Registered();
+                        registration=config.StartAtLogin?AppLang.T(89,"로그인 예약 확인")+" · ADMIN":AppLang.T(90,"자동 시작 꺼짐");
+                    }catch{registration=AppLang.T(91,"시작 설정 확인 실패");}
+                    Directory.CreateDirectory(Paths.DirectoryPath);
+                    BootLog.Add("STARTUP",0,"",origin+" "+registration);
+                    UsageLog.Start();
+                    try{Application.Run(new MainWindow(config, origin, registration));}finally{UsageLog.Finish();}
                     return 0;
                 }
                 catch (Exception e)
                 {
-                    Paths.Log(e.ToString());
+                    Paths.Log(e.ToString());if(!login)MessageBox.Show(e.Message,"Smart Boost v0.7.0");
                     return 1;
                 }
                 finally { gate.ReleaseMutex(); }

@@ -1,0 +1,4 @@
+﻿Policy microbenchmark only (no GUI, OS scans or device). 19200 synthetic samples.
+Elapsed ms 2.320 CPU ms 0.000 retained managed delta 16224 B
+Performance ticks 5759, thermal protection ticks 3200, process peak working set 19808256 bytes
+PASS policy, thermal switching and resource aggregation

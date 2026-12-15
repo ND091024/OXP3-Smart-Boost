@@ -46,8 +46,9 @@ namespace OXP3Boost
             segmentCaps="";peak.Clear();journal.Clear();incidents=new Incidents();latest=null;
             lastIssue="";watched=plan;lastProfile=profile;runningSession=true;
             checkLimits=DateTime.MinValue;
+            UsageLog.Enter(testActive?"CPU-Test.exe":GameScan.Matched,"Smart");
             BeginThermal(profile,plan);
-            DiagnosticEvent(profile+AppLang.T(12," 시작 · ")+sessionStart.ToString("HH:mm:ss"));
+            DiagnosticEvent(profile.ToString()+AppLang.T(12," 시작 · ")+sessionStart.ToString("HH:mm:ss"));
             Paths.Log(AppLang.T(13,"진단 계획 ")+plan+AppLang.T(14," · C 번호는 Windows 전원 효율 클래스"));
             UpdateDiagnostics();
         }
@@ -56,7 +57,7 @@ namespace OXP3Boost
             if(!runningSession)return;
             DiagnosticEvent(reason+AppLang.T(15," · 상한 변경 ")+incidents.Changes+AppLang.T(16,"회 / 복구 확인 ")+incidents.Recovered+AppLang.T(17,"회"));
             Paths.Log(AppLang.T(18,"구간 최고 추정 MHz ")+string.Join(", ",peak.OrderBy(t=>t.Key).Select(t=>"CPU"+t.Key+"="+t.Value)));
-            EndThermal();
+            EndThermal();UsageLog.Leave();
             runningSession=false;generation++;latest=null;
             UpdateDiagnostics();
         }
@@ -80,6 +81,7 @@ namespace OXP3Boost
         }
 
         // Called inside the single watcher. No parallel power writes or diagnosis callbacks.
+        DateTime previousRepair=DateTime.MinValue;
         private async Task<bool> NeedsRepair(Profile mode)
         {
             if(DateTime.UtcNow<checkLimits)return false;
@@ -100,6 +102,15 @@ namespace OXP3Boost
                 DiagnosticEvent(AppLang.T(24,"부스트 변경 · 어댑터/배터리 ")+sample.Boost[0]+"/"+sample.Boost[1]);
                 return true;
             }
+            // Merge bursts of frequency-only writes. Never wait on a lost boost bit or plan switch.
+            if(sample.Drift && !testActive && mode==Profile.Smart && !heat.Cool){
+                double gap=(DateTime.UtcNow-previousRepair).TotalMilliseconds;
+                if(gap>=0 && gap<1100){
+                    checkLimits=previousRepair.AddMilliseconds(1100);return false;
+                }
+                previousRepair=DateTime.UtcNow;
+            }
+            if(sample.Drift && !testActive)BootLog.Add("CPU DRIFT",gamePid,"",String.Join(" ",sample.Differences).Replace("/","-"));
             return sample.Drift;
         }
 
@@ -122,7 +133,7 @@ namespace OXP3Boost
         private async Task SampleClocks()
         {
             if(sampling || exiting || IsDisposed)return;
-            if(!runningSession && !(diagnosticsOpen && Visible)){
+            if(!(diagnosticsOpen && Visible)){
                 if(measuredGeneration>=0){reader.Dispose();measuredGeneration=-1;}
                 sensors.Stop();
                 return;
@@ -140,10 +151,10 @@ namespace OXP3Boost
                     SplitPeaks(data);
                     foreach(var c in data)if(c.MHz>0 && (!peak.ContainsKey(c.Id)||peak[c.Id]<c.MHz))peak[c.Id]=c.MHz;
                 }
-                if(diagnosticsOpen && Visible && !runningSession){
+                if(diagnosticsOpen && Visible){
                     try{
-                        var sample=await Task.Run(()=>PowerPolicy.Inspect(false));
-                        if(token==generation && !runningSession)latest=sample;
+                        var sample=await Task.Run(()=>PowerPolicy.Inspect(runningSession && lastProfile==Profile.Smart));
+                        if(token==generation)latest=sample;
                     }catch{if(token==generation)latest=null;}
                 }
             }catch(Exception ex){
@@ -200,7 +211,7 @@ namespace OXP3Boost
                 string dir=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                 if(String.IsNullOrWhiteSpace(dir))throw new IOException(AppLang.T(50,"문서 폴더를 확인할 수 없습니다."));
                 string file="OXP3-Diag-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".txt";
-                var sb=new StringBuilder("OXP3 Smart Boost 0.6.4 · "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                var sb=new StringBuilder("OXP3 Smart Boost 0.7.0 · "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 sb.AppendLine().AppendLine(heading.Text).AppendLine(caption.Text);
                 if(sessionStart!=DateTime.MinValue)sb.AppendLine(AppLang.T(51,"측정 구간 시작 ")+sessionStart.ToString("yyyy-MM-dd HH:mm:ss"));
                 if(segmentCaps!="")sb.AppendLine(AppLang.T(52,"게임 중 Smart 상한 ")+segmentCaps);
@@ -239,8 +250,8 @@ namespace OXP3Boost
                 int r=i%8;
                 var l=new Label{Margin=new Padding(0,1,0,1),Padding=new Padding(4,0,0,0)};
                 Style(l,11,r==0 || j==1);
-                l.ForeColor=r==0?Color.White:j==1?Color.FromArgb(0,104,116):Color.FromArgb(31,56,87);
-                l.BackColor=r==0?Color.FromArgb(34,64,102):r%2==1?Color.White:Color.FromArgb(232,238,246);
+                l.Tag=r==0?"diag-head":j==1?"diag-current":"diag-cell";
+                if(r!=0 && r%2==0)l.Tag=(string)l.Tag+"-alt";
                 if(r==0)l.Text=new[]{AppLang.T(58,"논리 CPU"),AppLang.T(59,"현재 추정"),AppLang.T(60,"구간 최고"),AppLang.T(61,"현재 상한")}[j];
                 else cells[(i/8)*7+r-1,j]=l;
                 table.Controls.Add(l,j+5*(i/8),r);
@@ -256,7 +267,7 @@ namespace OXP3Boost
                 SaveDiagnostic,OpenLog,HideSettings};
             for(int i=0;i<4;i++){
                 int ix=i;
-                var b=new Button{Dock=DockStyle.Fill,Text=new[]{AppLang.T(62,"설정으로"),AppLang.T(63,"진단 저장"),AppLang.T(64,"기록 열기"),AppLang.T(65,"창 숨기기")}[i]};
+                var b=new Touch{Dock=DockStyle.Fill,Text=new[]{AppLang.T(62,"설정으로"),AppLang.T(63,"진단 저장"),AppLang.T(64,"기록 열기"),AppLang.T(65,"창 숨기기")}[i]};
                 b.Click+=delegate{handlers[ix]();};actions.Controls.Add(b,i,0);
             }
             diagnostics.Controls.Add(actions,0,7);Controls.Add(diagnostics);

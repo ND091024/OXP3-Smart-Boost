@@ -1,0 +1,6 @@
+﻿Approximate header text measurements with Noto Sans CJK KR, Mono System.Drawing. Not a live Windows UI test.
+PASS 800x510 100%, 8 locales, Windows startup and theme labels
+PASS 1280x800 150%, 8 locales, Windows startup and theme labels
+PASS 1920x1200 150%, 8 locales, Windows startup and theme labels
+PASS 1920x1200 200%, 8 locales, Windows startup and theme labels
+PASS 2560x1600 200%, 8 locales, Windows startup and theme labels

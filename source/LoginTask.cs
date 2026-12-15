@@ -12,12 +12,80 @@ namespace OXP3Boost
         internal const string Argument = "--login-task";
         private const int Interactive = 3, AtLogon = 9, Execute = 0, CreateOrUpdate = 6;
 
-        internal static void Configure(string installed, bool enabled)
-        {
-            string sid = WindowsIdentity.GetCurrent().User.Value;
-            dynamic scheduler = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service", true));
-            scheduler.Connect();
-            Apply((object)scheduler, sid, installed, enabled);
+        static readonly string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"OXP3 Smart Boost v0.7.0");
+        internal static readonly string Installed=Path.Combine(Home,"OXP3Boost.exe");
+        static string Name(string sid){return "OXP3Boost-v0.7.0-Logon-"+sid;}
+        static object Service(){
+            dynamic service=Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service",true));
+            service.Connect();return service;
+        }
+        static string Hash(string path){
+            using(var sha=System.Security.Cryptography.SHA256.Create())
+            using(var file=File.OpenRead(path))return BitConverter.ToString(sha.ComputeHash(file));
+        }
+        static void Copy(string source,string target){
+            if(!File.Exists(target))File.Copy(source,target,false);
+            if((File.GetAttributes(target)&FileAttributes.ReparsePoint)!=0 || Hash(source)!=Hash(target))
+                throw new IOException("v0.7.0 · Program Files · SHA256");
+        }
+        static void Install(){
+            Directory.CreateDirectory(Home);
+            if((File.GetAttributes(Home)&FileAttributes.ReparsePoint)!=0)throw new IOException("v0.7.0 · Program Files");
+            Copy(System.Windows.Forms.Application.ExecutablePath,Installed);
+        }
+        internal static bool Registered(){
+            string sid=WindowsIdentity.GetCurrent().User.Value;
+            dynamic service=Service();
+            dynamic existing=Lookup((object)service.GetFolder(@"\"),Name(sid));
+            return existing!=null && (bool)existing.Enabled && File.Exists(Installed) && Matches((string)existing.Xml,sid,Installed);
+        }
+        internal static bool Legacy(string xml,string sid,string expected){
+            var doc=new XmlDocument{XmlResolver=null};doc.LoadXml(xml);
+            var actions=doc.GetElementsByTagName("Command");
+            var args=doc.GetElementsByTagName("Arguments");
+            var ids=doc.GetElementsByTagName("UserId");
+            if(actions.Count!=1 || args.Count!=1 || ids.Count<1 || args[0].InnerText!=Argument ||
+                !String.Equals(actions[0].InnerText,expected,StringComparison.OrdinalIgnoreCase))return false;
+            foreach(XmlNode id in ids)if(!SameUser(id.InnerText,sid))return false;
+            return true;
+        }
+        internal static void Configure(string installed,bool enabled){
+            if(!Device.Admin())throw new IOException("Start-Admin.cmd");
+            string sid=WindowsIdentity.GetCurrent().User.Value;
+            dynamic service=Service();
+            dynamic folder=service.GetFolder(@"\");
+            string[] tasks={"OXP3Boost-Logon-"+sid,"OXP3Boost-TEST08-Logon-"+sid,"OXP3Boost-TEST09-Logon-"+sid,"OXP3Boost-TEST10-Logon-"+sid,"OXP3Boost-TEST11-Logon-"+sid,"OXP3Boost-TEST12-Logon-"+sid,"OXP3Boost-TEST13-Logon-"+sid,"OXP3Boost-TEST14-Logon-"+sid,"OXP3Boost-TEST15-Logon-"+sid,"OXP3Boost-TEST16-Logon-"+sid};
+            string[] locations={Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OXP3Boost","v0.6.4","OXP3Boost-v0.6.4.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"OXP3 Smart Boost TEST08","OXP3Boost.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"OXP3 Smart Boost TEST09","OXP3Boost.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"OXP3 Smart Boost TEST10","OXP3Boost.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"OXP3 Smart Boost TEST11","OXP3Boost.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"OXP3 Smart Boost TEST12","OXP3Boost.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"OXP3 Smart Boost TEST13","OXP3Boost.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"OXP3 Smart Boost TEST14","OXP3Boost.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"OXP3 Smart Boost TEST15","OXP3Boost.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"OXP3 Smart Boost TEST16","OXP3Boost.exe")};
+            if(enabled)Install();
+            try{
+                Apply((object)service,sid,Installed,enabled);
+                Previous((object)folder,tasks,locations,sid,enabled);
+            }catch{
+                if(enabled){Apply((object)service,sid,Installed,false);Previous((object)folder,tasks,locations,sid,false);}
+                throw;
+            }
+        }
+        static void Previous(object folder,string[] tasks,string[] locations,string sid,bool suspend){
+            if(!Directory.Exists(Home) || (File.GetAttributes(Home)&FileAttributes.ReparsePoint)!=0)return;
+            for(int i=0;i<tasks.Length;i++){
+                dynamic task=Lookup(folder,tasks[i]);string tag=Path.Combine(Home,sid+".prior"+i);
+                if(task==null || !Legacy((string)task.Xml,sid,locations[i]))continue;
+                if(suspend && (bool)task.Enabled){
+                    if(!File.Exists(tag))using(File.Create(tag)){}
+                    task.Enabled=false;if((bool)task.Enabled)throw new IOException("Prior task still enabled");
+                }else if(!suspend && File.Exists(tag)){
+                    task.Enabled=true;File.Delete(tag);
+                }
+            }
         }
 
         private static object Lookup(object root, string name)
@@ -30,7 +98,7 @@ namespace OXP3Boost
         {
             dynamic scheduler = service;
             dynamic folder = scheduler.GetFolder(@"\");
-            string name = "OXP3Boost-Logon-" + sid;
+            string name = Name(sid);
             dynamic prior = Lookup((object)folder, name);
             if (!enabled) {
                 if (prior != null) {
@@ -45,7 +113,7 @@ namespace OXP3Boost
             task.RegistrationInfo.Description = AppLang.T(73,"OXP3 CPU Boost · 사용자 로그인 시 백그라운드 감시 시작");
             task.Principal.UserId = sid;
             task.Principal.LogonType = Interactive;
-            task.Principal.RunLevel = 0;
+            task.Principal.RunLevel = 1;
             task.Settings.Enabled = true;
             task.Settings.ExecutionTimeLimit = "PT0S";
             task.Settings.DisallowStartIfOnBatteries = false;
@@ -90,11 +158,12 @@ namespace OXP3Boost
                 read("t:Triggers/t:LogonTrigger/t:Enabled") != "false" &&
                 SameUser(read("t:Principals/t:Principal/t:UserId"),sid) &&
                 read("t:Principals/t:Principal/t:LogonType") == "InteractiveToken" &&
-                read("t:Principals/t:Principal/t:RunLevel") != "HighestAvailable" &&
+                read("t:Principals/t:Principal/t:RunLevel") == "HighestAvailable" &&
                 read("t:Settings/t:DisallowStartIfOnBatteries") == "false" &&
                 read("t:Settings/t:StopIfGoingOnBatteries") == "false" &&
                 read("t:Settings/t:ExecutionTimeLimit") == "PT0S" &&
                 String.Equals(read("t:Actions/t:Exec/t:Command"),installed,StringComparison.OrdinalIgnoreCase) &&
+                String.Equals(read("t:Actions/t:Exec/t:WorkingDirectory"),Path.GetDirectoryName(installed),StringComparison.OrdinalIgnoreCase) &&
                 read("t:Actions/t:Exec/t:Arguments") == Argument;
         }
     }

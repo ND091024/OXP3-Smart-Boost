@@ -1,0 +1,6 @@
+﻿PASS TEST11 migration, theme, language, game list, paused state, pending guard, previous file unchanged
+PASS TEST12 migration, theme, language, game list, paused state, pending guard, previous file unchanged
+PASS TEST13 migration, theme, language, game list, paused state, pending guard, previous file unchanged
+PASS TEST14 migration, theme, language, game list, paused state, pending guard, previous file unchanged
+PASS TEST15 migration, theme, language, game list, paused state, pending guard, previous file unchanged
+PASS TEST16 migration, theme, language, game list, paused state, pending guard, previous file unchanged

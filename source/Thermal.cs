@@ -15,9 +15,11 @@ namespace OXP3Boost
     // No driver, injection, installation, or changes to the producer configuration.
     internal sealed class GameMetrics
     {
-        internal double? Temp,Fps;
+        internal double? Temp;
+
         internal long Poll;
-        internal uint FrameStamp;
+        internal bool Recent=true;
+
         internal string Status=AppLang.T(199,"HWiNFO 공유 꺼짐");
         private static bool Range(long size,long offset,long stride,long count,int min)
         {
@@ -71,7 +73,8 @@ namespace OXP3Boost
             double best=0;
             for(int i=0;i<rc;i++){
                 long pos=ro+rs*i;
-                if(a.ReadUInt32(pos)!=1 || (a.ReadByte(pos+12)|32)!=99)continue;
+                if((a.ReadByte(pos+12)|32)!=99)continue;
+                if(a.ReadUInt32(pos)!=1)continue;
                 uint sensor=a.ReadUInt32(pos+4);
                 if(sensor>=sc || !Name(a,pos+12,128).Equals("CPU Package",StringComparison.OrdinalIgnoreCase))continue;
                 if(!Name(a,so+ss*sensor+8,128).StartsWith("CPU",StringComparison.OrdinalIgnoreCase))continue;
@@ -87,25 +90,8 @@ namespace OXP3Boost
                 ro!=a.ReadUInt32(32) || rs!=a.ReadUInt32(36) || rc!=a.ReadUInt32(40)){
                 r.Status=AppLang.T(210,"HWiNFO 갱신 중");return r;
             }
-            if(best>0){r.Poll=poll;r.Temp=best;r.Status="CPU Package";}
+            if(best>0){r.Poll=poll;r.Recent=poll>now-5;r.Temp=best;r.Status="CPU Package";}
             return r;
-        }
-
-        // RTSS 2.x: only the foreground game's already published frame interval.
-        internal void Frames(MemoryMappedViewAccessor a,uint pid,uint tick)
-        {
-            if(pid==0 || a.Capacity<36 || a.ReadUInt32(0)!=0x52545353 || (a.ReadUInt32(4)>>16)!=2)return;
-            long stride=a.ReadUInt32(8),off=a.ReadUInt32(12),count=a.ReadUInt32(16);
-            if(stride<284 || off<36 || count>4096 || off+count*stride>a.Capacity)return;
-            for(int i=0;i<count;i++){
-                long p=off+i*stride;
-                if(a.ReadUInt32(p)!=pid)continue;
-                uint end=a.ReadUInt32(p+272),ms=unchecked(end-a.ReadUInt32(p+268)),n=a.ReadUInt32(p+276);
-                if(ms<50 || ms>5000 || unchecked(tick-end)>3000 || n==0 || a.ReadUInt32(p+272)!=end || a.ReadUInt32(p)!=pid)return;
-                double fps=1000.0*n/ms;
-                if(fps>0 && fps<1000){Fps=fps;FrameStamp=end;}
-                return;
-            }
         }
 
         private static void Shared(string name,Action<MemoryMappedViewAccessor> read)
@@ -113,50 +99,124 @@ namespace OXP3Boost
             using(var m=MemoryMappedFile.OpenExisting(name,MemoryMappedFileRights.Read))
             using(var a=m.CreateViewAccessor(0,0,MemoryMappedFileAccess.Read))read(a);
         }
-        private static DateTime nextRtss;
-        internal static GameMetrics Read(uint game)
+
+        internal static GameMetrics Read()
         {
             var r=new GameMetrics();
             try{
                 Shared(@"Global\HWiNFO_SENS_SM2",a=>r=Hwi(a,DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
             }catch(FileNotFoundException){}catch(UnauthorizedAccessException){r.Status=AppLang.T(211,"HWiNFO 읽기 권한 없음");}
             catch(Exception e){r.Status=AppLang.T(212,"온도 읽기 불가");r.Layout=e.GetType().Name;}
-            if(game!=0 && r.Temp.HasValue && DateTime.UtcNow>=nextRtss)
-                try{Shared("RTSSSharedMemoryV2",a=>r.Frames(a,game,unchecked((uint)Environment.TickCount)));}
-                catch(Exception){nextRtss=DateTime.UtcNow.AddSeconds(15);}
             return r;
         }
     }
 
-    internal sealed class HeatPolicy
-    {
-        internal bool Cool;
+    internal enum Stage { Smart, Performance, Cool, Protect }
+
+    // CPU seconds / elapsed seconds for the matched process only. One short-lived
+    // limited query per sensor tick. No performance counter, hook or extra timer.
+    internal sealed class GameDemand {
+        [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access,bool inherit,uint pid);
+        [DllImport("kernel32.dll")] static extern bool GetProcessTimes(IntPtr p,out long created,out long ended,out long kernel,out long user);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr p);
+        uint previous;
+        long birth,cpu;
+        double at;
+        internal static double Now {get{return (double)System.Diagnostics.Stopwatch.GetTimestamp()/System.Diagnostics.Stopwatch.Frequency;}}
+        internal double? Sample(uint id,long created,long total,double now){
+            double dt=now-at;
+            bool valid=id!=0 && previous==id && birth==created && total>=cpu && dt>=.4 && dt<=3.5;
+            double cores=(total-cpu)*1e-7;
+            previous=id;birth=created;cpu=total;at=now;
+            return valid?(double?)(cores/dt):null;
+        }
+        internal double? Read(uint id,double now){
+            if(id!=0){
+                var h=OpenProcess(0x1000,false,id);
+                if(h!=IntPtr.Zero)try{
+                    long start,end,k,u;
+                    if(GetProcessTimes(h,out start,out end,out k,out u) && end==0)
+                        return Sample(id,start,k+u,now);
+                }finally{CloseHandle(h);}
+            }
+            previous=0;return null;
+        }
+    }
+
+    internal sealed class HeatPolicy {
+        internal Stage Level;
+        internal bool Cool {get{return Level==Stage.Cool || Level==Stage.Protect;}}
         internal double Max;
         internal int HotSamples,Valid,Entries;
         internal long LastPoll;
-        internal bool Observe(GameMetrics sample)
-        {
-            // No temperature guess and no clock increase from a stale/missing sample.
-            if(!sample.Temp.HasValue || sample.Poll<=LastPoll)return false;
-            double t=sample.Temp.Value;
-            if(!(t>=5 && t<=115))return false;
-            LastPoll=sample.Poll;
-            Max=Math.Max(t,Max);Valid++;
-            if(t>=80)HotSamples++;
-            bool prior=Cool;
-            if(t>=78 && !Cool){Cool=true;Entries++;}
-            else if(t<=75)Cool=false;
-            return prior!=Cool;
+        internal double? Demand;
+        internal string Reason="start";
+        double high=-1,low=-1,hot=-1,lastValid=-1,lastTick=-1,rearm;
+        int cold;
+        internal bool Observe(GameMetrics sample){return Observe(sample,null,GameDemand.Now);}
+        internal bool Observe(GameMetrics sample,double? demand,double now){
+            Demand=demand;
+            bool gap=lastTick>=0 && (now-lastTick>3.5 || now<lastTick);
+            lastTick=now;
+            double t=sample.Temp??-1;
+            bool valid=t>=5 && t<=115 && sample.Poll>0 && sample.Poll>=LastPoll;
+            bool fresh=valid && sample.Poll>LastPoll;
+            bool expired=lastValid<0 || now-lastValid>=5;
+            if(gap || expired || !valid){
+                hot=high=low=-1;cold=0;
+            }
+            if(!valid || (!fresh && expired)){
+                if(Level==Stage.Performance)return Set(Stage.Smart,"sensor lost",now);
+                return false; // never raise a thermal limit on a missing reading
+            }
+            if(fresh){
+                if(LastPoll>0 && sample.Poll-LastPoll>5){hot=high=low=-1;cold=0;}
+                lastValid=now;LastPoll=sample.Poll;Max=Math.Max(t,Max);Valid++;
+                if(t>=80)HotSamples++;
+                if(t>=82){if(hot<0)hot=now;}else hot=-1;
+                cold=t<70?Math.Min(cold+1,3):0;
+                if(Level==Stage.Protect){
+                    if(t<=75)return Set(Stage.Smart,"temperature <=75",now);
+                    if(t<=79)return Set(Stage.Cool,"temperature <=79",now);
+                    return false;
+                }
+                if(hot>=0 && now-hot>=5)return Set(Stage.Protect,"temperature >=82 for 5s",now);
+                if(t>=78)return Set(Stage.Cool,"temperature >=78",now);
+                if(Level==Stage.Cool)return t<=75 && Set(Stage.Smart,"temperature <=75",now);
+                if(Level==Stage.Performance && t>=73)return Set(Stage.Smart,"temperature >=73",now);
+            }
+            if(Cool)return false;
+            if(Level==Stage.Performance){
+                if(gap || expired || !sample.Recent)return Set(Stage.Smart,"sensor gap",now);
+                if(!demand.HasValue || demand.Value<1.25){
+                    if(low<0)low=now;
+                    if(now-low>=5)return Set(Stage.Smart,"demand low or unavailable",now);
+                }else low=-1;
+                return false;
+            }
+            if(t<70 && now>=rearm && sample.Recent && demand.HasValue && demand.Value>=2){
+                if(high<0)high=now;
+                if(fresh && cold>=2 && now-high>=3)return Set(Stage.Performance,"temperature <70 and demand >=2 for 3s",now);
+            }else high=-1;
+            return false;
         }
-
-        // The ledger's Target stores the currently applied cap. The original
-        // pre-game AC/DC limits always survive changes between the two stages.
-        internal static void Retarget(List<SavedLimit> caps,bool cool)
-        {
-            bool common=caps.All(r=>r.Target>=2400);
+        bool Set(Stage next,string reason,double now){
+            if(next==Level)return false;
+            if(Level==Stage.Performance)rearm=now+10;
+            if(next==Stage.Cool && !Cool)Entries++;
+            Level=next;Reason=reason;high=low=-1;cold=0;
+            return true;
+        }
+        internal string Detail(){
+            return Level+" "+Reason+" CPUeq="+(Demand.HasValue?Demand.Value.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture):"NA");
+        }
+        internal static void Retarget(List<SavedLimit> caps,Stage level){
+            uint p=level==Stage.Performance?3400u:level==Stage.Cool?2800u:level==Stage.Protect?2600u:3000u;
+            uint e=level==Stage.Performance?2200u:level==Stage.Cool?1800u:level==Stage.Protect?1600u:2000u;
+            // P >= 2400, E 1600..2200, LP 1500. Never overwrite pre-game AC/DC.
             foreach(var r in caps){
-                if(common || r.Target>=2400)r.Target=cool?2800u:3000u;
-                else if(r.Target>1500)r.Target=cool?1800u:2000u;
+                if(r.Target>=2400)r.Target=p;
+                else if(r.Target>1500)r.Target=e;
             }
         }
     }

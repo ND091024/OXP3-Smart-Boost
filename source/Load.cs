@@ -16,37 +16,47 @@ namespace OXP3Boost
         [DllImport("kernel32.dll",ExactSpelling=true,SetLastError=true)] private static extern bool Process32NextW(IntPtr handle,IntPtr entry);
         [DllImport("kernel32")] private static extern bool CloseHandle(IntPtr h);
         internal static long Scans;
+        internal static volatile ScanFault Fault;
+        internal static volatile uint MatchedPid;
+        internal static volatile string Matched="";
         internal static Profile? Detect(string[] games,string[] full)
         {
-            if(games.Length==0)return Profile.Off;
+            MatchedPid=0;Matched="";Fault=null;if(games.Length==0)return Profile.Off;
             var names=new HashSet<string>(games.Select(g=>Path.GetFileName(g)),StringComparer.OrdinalIgnoreCase);
             // Do not allocate managed names for entries with an unrelated initial.
             var initials=new HashSet<char>();
             foreach(var name in names)if(name.Length>0)initials.Add(Char.ToUpperInvariant(name[0]));
             IntPtr h=CreateToolhelp32Snapshot(2,0);
-            if(h==new IntPtr(-1))return Profiles.Sample(games,full,Processes.Find);
+            if(h==new IntPtr(-1)){
+                Fault=new ScanFault("SNAPSHOT","",0,Marshal.GetLastWin32Error());
+                return Profiles.Sample(games,full,Processes.Find);
+            }
             System.Threading.Interlocked.Increment(ref Scans);
             IntPtr p=IntPtr.Zero;
             try{
                 // x64 PROCESSENTRY32W: dwSize=568, PID at 8, WCHAR szExeFile[260] at 44.
                 p=Marshal.AllocHGlobal(568);Marshal.WriteInt32(p,568);
                 bool smart=false,unknown=false,unknownFull=false;
-                if(!Process32FirstW(h,p))return null;
+                if(!Process32FirstW(h,p)){Fault=new ScanFault("FIRST","",0,Marshal.GetLastWin32Error());return null;}
                 do{
                     char first=unchecked((char)Marshal.ReadInt16(p,44));
                     if(first<128 && !initials.Contains(Char.ToUpperInvariant(first)))continue;
                     string name=Marshal.PtrToStringUni(IntPtr.Add(p,44));
                     if(!names.Contains(name))continue;
-                    var path=Native.Image(unchecked((uint)Marshal.ReadInt32(p,8)));
+                    int code;uint pid=unchecked((uint)Marshal.ReadInt32(p,8));
+                    var path=Native.Image(pid,out code);
                     if(path==null){
+                        if(Fault==null || code==5)Fault=new ScanFault("IMAGE",name,pid,code);
                         unknown=true;
                         if(full.Any(f=>Native.Same(Path.GetFileName(f),name)))unknownFull=true;
                     }else if(games.Contains(path,StringComparer.OrdinalIgnoreCase)){
                         if(full.Contains(path,StringComparer.OrdinalIgnoreCase))return Profile.Full;
-                        smart=true;
+                        if(!smart){Matched=path;MatchedPid=pid;}smart=true;
                     }
                 }while(Process32NextW(h,p));
-                if(Marshal.GetLastWin32Error()!=18 || unknownFull)return null;
+                int end=Marshal.GetLastWin32Error();
+                if(end!=18){Fault=new ScanFault("NEXT","",0,end);return null;}
+                if(unknownFull)return null;
                 if(smart)return Profile.Smart;
                 return unknown?(Profile?)null:Profile.Off;
             }finally{if(p!=IntPtr.Zero)Marshal.FreeHGlobal(p);CloseHandle(h);}

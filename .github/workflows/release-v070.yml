@@ -1,0 +1,30 @@
+name: Publish OXP3 Smart Boost v0.7.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v070.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'ND091024/OXP3-Smart-Boost'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify package and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          zip=OXP3-Smart-Boost-v0.7.0.zip
+          (cd downloads && sha256sum -c SHA256SUMS.txt)
+          unzip -q "downloads/$zip" -d "$RUNNER_TEMP/verify"
+          (cd "$RUNNER_TEMP/verify" && sha256sum -c SHA256SUMS.txt)
+          cmp OXP3Boost.exe "$RUNNER_TEMP/verify/OXP3Boost.exe"
+          gh release create v0.7.0 "downloads/$zip" downloads/SHA256SUMS.txt --latest --target "$GITHUB_SHA" --title "OXP3 Smart Boost v0.7.0" --notes-file RELEASE_NOTES_v0.7.0.md
+          gh release download v0.7.0 -D "$RUNNER_TEMP/check"
+          cmp "downloads/$zip" "$RUNNER_TEMP/check/$zip"
+          gh release view v0.7.0 --json url,assets

@@ -1,0 +1,9 @@
+﻿SchemeWatch identical to 0.6.4. GameMetrics uses temperature only.
+internal sealed class WatchPolicy matches 0.6.4 (ignoring obsolete Full error suggestion)
+private static List<SavedLimit> Snapshot matches 0.6.4 (ignoring obsolete Full error suggestion)
+private static bool CapsMatch matches 0.6.4 (ignoring obsolete Full error suggestion)
+bool capsChanged= matches 0.6.4 (ignoring obsolete Full error suggestion)
+changes.Start=delegate matches 0.6.4 (ignoring obsolete Full error suggestion)
+internal static void Sync matches 0.6.4 (ignoring obsolete Full error suggestion)
+PASS no frame capture, TDP writer, hooks or external FPS monitor. CPU-only filter, startup and themes wired. Locale keys present.
+PASS CPU stages and login handoff present

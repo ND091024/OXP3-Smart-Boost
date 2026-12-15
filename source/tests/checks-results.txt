@@ -1,0 +1,64 @@
+﻿PASS idle leaves OneXConsole alone
+PASS disabled does not start a session
+PASS registered process requests ON
+PASS brief absence is debounced
+PASS second game keeps ON
+PASS new absence restarts debounce
+PASS unknown process never requests OFF
+PASS debounce after unknown
+PASS last process exits -> OFF
+PASS OFF is not repeated at idle
+PASS persisted pending recovery
+PASS interactive elevated user logon XML, unlimited battery session
+PASS reject non-elevated task
+PASS reject AC-only task
+PASS reject wrong startup flag
+PASS different user or path rejected
+PASS reject multiple commands
+PASS identify legacy task by user, argument and exact path
+PASS normal stage
+PASS cool stage at 78
+PASS stale or missing sample cannot raise limits
+PASS hold stage in band
+PASS normal at 75
+PASS CPU Package sensor fixture
+PASS sensor age limits
+PASS Fahrenheit conversion
+PASS reject invalid reading
+PASS CPU seconds to logical equivalents
+PASS identity and sleep reset demand
+PASS 70 excluded
+PASS light load excluded
+PASS brief burst excluded
+PASS 3s sustained 2 CPU equivalents
+PASS thermal hysteresis
+PASS warm exit
+PASS performance re-entry delay
+PASS re-arm after 10s plus 3s
+PASS brief dip hold
+PASS 5s low load
+PASS hot timer resets below 82
+PASS 5s sustained heat
+PASS 80 holds protection
+PASS missing temperature never relaxes thermal stage
+PASS 79 recovers to cool
+PASS 75 recovers to smart
+PASS sensor lost exits performance immediately
+PASS frozen sensor exits performance
+PASS one stale reading cannot trigger sustained heat
+PASS missing game CPU data prevents upward probe
+PASS LP E P target and AC/DC constraints for Protect
+PASS LP E P target and AC/DC constraints for Performance
+PASS LP E P target and AC/DC constraints for Cool
+PASS LP E P target and AC/DC constraints for Smart
+PASS resource average, peak and CSV schema
+PASS pause and enabled profiles
+PASS theme and startup language 0
+PASS theme and startup language 1
+PASS theme and startup language 2
+PASS theme and startup language 3
+PASS theme and startup language 4
+PASS theme and startup language 5
+PASS theme and startup language 6
+PASS theme and startup language 7
+63 checks passed.

@@ -1,0 +1,75 @@
+﻿13:49:34 CPU APPLIED Smart DB ON AC2 DC2
+PASS 0.6.4 Smart on at 13:49:34
+13:52:13 CPU DRIFT C1 어댑터 3000→4900 C0 어댑터 2000→4900
+13:52:13 CPU APPLIED Smart DB ON AC2 DC2
+PASS repair first AC 4900 change
+13:52:17 CPU DRIFT C1 어댑터 3000→무제한 C0 어댑터 2000→무제한
+13:52:17 CPU APPLIED Smart DB ON AC2 DC2
+PASS repair second AC reset without releasing session
+13:52:20 CPU DRIFT C1 어댑터 3000→무제한 C0 어댑터 2000→무제한
+13:52:20 CPU APPLIED Smart DB ON AC2 DC2
+13:52:23 CPU DRIFT C1 어댑터 3000→무제한 C0 어댑터 2000→무제한
+13:52:23 CPU APPLIED Smart DB ON AC2 DC2
+13:52:26 CPU DRIFT C1 어댑터 3000→무제한 C0 어댑터 2000→무제한
+13:52:26 CPU APPLIED Smart DB ON AC2 DC2
+13:52:29 CPU DRIFT C1 어댑터 3000→무제한 C0 어댑터 2000→무제한
+13:52:29 CPU APPLIED Smart DB ON AC2 DC2
+13:52:32 CPU DRIFT C1 어댑터 3000→무제한 C0 어댑터 2000→무제한
+13:52:32 CPU APPLIED Smart DB ON AC2 DC2
+13:52:35 CPU DRIFT C1 어댑터 3000→무제한 C0 어댑터 2000→무제한
+13:52:35 CPU APPLIED Smart DB ON AC2 DC2
+13:52:38 CPU DRIFT C1 어댑터 3000→무제한 C0 어댑터 2000→무제한
+13:52:38 CPU APPLIED Smart DB ON AC2 DC2
+13:52:41 CPU DRIFT C1 어댑터 3000→무제한 C0 어댑터 2000→무제한
+13:52:41 CPU APPLIED Smart DB ON AC2 DC2
+13:52:44 CPU DRIFT C1 어댑터 3000→무제한 C0 어댑터 2000→무제한
+13:52:44 CPU APPLIED Smart DB ON AC2 DC2
+13:52:47 CPU DRIFT C1 어댑터 3000→무제한 C0 어댑터 2000→무제한
+13:52:47 CPU APPLIED Smart DB ON AC2 DC2
+PASS no lifetime repair quota
+13:52:50 CPU APPLIED Smart DB ON AC2 DC2
+PASS restore DC boost
+13:52:59 CPU APPLIED Smart DB ON AC2 DC2
+PASS OEM DB drift re-applied
+13:53:00 CPU APPLIED Cool DB ON AC2 DC2
+13:53:00 CPU STAGE Cool  Cool temperature >=78 CPUeq=NA 
+PASS 78 C lowers caps with boost on
+PASS 76 C hysteresis
+13:53:03 CPU APPLIED Smart DB ON AC2 DC2
+13:53:03 CPU STAGE Smart  Smart temperature <=75 CPUeq=NA 
+PASS 75 C normal caps
+13:53:07 CPU APPLIED Performance DB ON AC2 DC2
+13:53:07 CPU STAGE Performance  Performance temperature <70 and demand >=2 for 3s CPUeq=3.00 
+PASS performance on both AC and DC
+13:53:10 CPU DRIFT C1 배터리 3400→무제한
+13:53:10 CPU APPLIED Performance DB ON AC2 DC2
+PASS repair performance on DC without dropping boost
+13:53:11 CPU APPLIED Cool DB ON AC2 DC2
+13:53:11 CPU STAGE Cool  Cool temperature >=78 CPUeq=NA 
+13:53:16 CPU APPLIED Protect DB ON AC2 DC2
+13:53:16 CPU STAGE Protect  Protect temperature >=82 for 5s CPUeq=NA 
+PASS thermal protection with boost still on
+13:53:17 CPU APPLIED Cool DB ON AC2 DC2
+13:53:17 CPU STAGE Cool  Cool temperature <=79 CPUeq=NA 
+PASS recovery from protect
+13:53:18 CPU APPLIED Smart DB ON AC2 DC2
+13:53:18 CPU STAGE Smart  Smart temperature <=75 CPUeq=NA 
+PASS recovery to normal from protect
+13:53:21 CPU DRIFT C0 어댑터 2000→무제한
+13:53:21 CPU WAIT retry 1
+PASS transient SQLite failure retried
+PASS five second backoff
+13:53:26 CPU WAIT retry 2
+13:53:31 CPU WAIT retry 3
+PASS three attempts
+PASS twenty second backoff
+13:53:51 CPU APPLIED Smart DB ON AC2 DC2
+PASS recovered after backoff
+PASS path unavailable holds
+PASS exit debounce
+13:54:05 CPU OFF DB OFF AC0 DC0
+PASS OFF and original limits restored after 3s
+PASS SIM cannot start CPU
+13:54:11 CPU APPLIED Smart DB ON AC2 DC2
+PASS standalone Smart
+24 CPU replay checks passed.

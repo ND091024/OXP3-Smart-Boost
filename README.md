@@ -4,8 +4,8 @@
 
 **한국어** · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **v0.6.4 · 2026-12-13**  
-> 앱 화면이 8개 언어를 지원합니다. 기본값은 Windows 표시 언어입니다. 설정 화면 상단에서 변경한 뒤 앱을 완전히 종료하고 다시 실행하세요.
+> **v0.7.0 · 2026-12-15**  
+> Smart Boost · 4 CPU profiles · Windows 11 x64 · .NET Framework 4.8
 
 # OXP3 Smart Boost
 
@@ -24,28 +24,22 @@ ONEXPLAYER 3에서 등록한 게임을 실행하면 CPU 부스트를 켜고, 마
 >
 > 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
 
-**[v0.6.4 ZIP 다운로드 · OXP3 전용](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.6.4/OXP3-Smart-Boost-v0.6.4.zip)** · [설치 및 사용 설명서](README.txt) · [검증 기록](source/TESTS.txt)
+**[v0.7.0 ZIP 다운로드 · OXP3 전용](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.0/OXP3-Smart-Boost-v0.7.0.zip)** · [설치 및 사용 설명서](README.txt) · [검증 기록](source/TESTS.txt)
 
-## 시작하기
 
-1. ZIP을 풀고 `OXP3Boost.exe`를 실행합니다. 업데이트 전에는 게임을 닫고 기존 앱이 OFF로 돌아온 후 앱을 종료하세요.
-2. 게임의 EXE를 등록합니다. 기본 모드는 Smart이며 게임별로 Full을 선택할 수 있습니다.
-3. 온도 연동을 쓰려면 HWiNFO의 센서와 Shared Memory Support를 켜고 **코어 클럭 · 진단**에서 CPU Package 온도를 확인하세요.
-4. 창을 닫아도 감시는 계속됩니다. 같은 EXE를 다시 열면 설정 창이 표시됩니다. Steam에 비 Steam 게임으로 등록할 수 있습니다.
+게임과 기존 트레이 앱을 종료한 후 새 폴더에 압축을 풀고 Start-Admin.cmd를 실행하세요. 게임 EXE를 등록하고 자동 감시를 켜세요. 로그인 자동 시작은 상단에서 다시 켜세요. 기존 Full 설정은 스마트로 전환됩니다. 와트는 OneXConsole에서 직접 선택하세요.
 
-## Smart 동작
+**HWiNFO → Sensors → Shared Memory Support → CPU Package**
 
-두 코어 그룹으로 인식되는 OXP3의 Windows 주파수 상한입니다. 더 낮은 기존 상한이 있으면 유지합니다.
+| CPU Boost | CPU Package | P / E (MHz) |
+| --- | --- | --- |
+| Performance | <70°C & CPU ≥2.0 × 3s | 3400 / 2200 |
+| Smart | Default | 3000 / 2000 |
+| Cool | ≥78°C | 2800 / 1800 |
+| Thermal limit | ≥82°C × 5s | 2600 / 1600 |
 
-| 단계 | 전환 조건 | P | E + LP E |
-| --- | --- | ---: | ---: |
-| 기본 | 시작 또는 75°C 이하로 복귀 | 3,000 MHz | 2,000 MHz |
-| 저발열 | 78°C 이상 | 2,800 MHz | 1,800 MHz |
+LP-E 1500 MHz · CPU 2.0 = 2 CPU seconds / second · AC + DC
 
-두 단계 모두 부스트를 켭니다. 75°C 초과 78°C 미만에서는 직전 단계를 유지합니다. 센서가 없으면 기본 단계에서 시작하며, 게임 중 연결이 끊기면 마지막 단계를 유지합니다. Full은 앱의 추가 상한을 해제합니다. TDP와 팬 설정은 변경하지 않습니다.
+[Release notes](RELEASE_NOTES_v0.7.0.md) · [SHA-256](downloads/SHA256SUMS.txt) · [Build](source/build.cmd)
 
-## 주의 및 빌드
-
-Windows 전원 정책과 OneXConsole의 부스트 설정을 변경하는 비공식 도구입니다. 온도가 80°C 미만으로 유지되거나 특정 프레임에 도달한다고 보장하지 않습니다. 비정상 종료 후에는 앱을 다시 열어 복구를 확인하세요. 복구 전에는 설정 폴더를 삭제하지 마세요.
-
-소스에서 빌드하려면 Windows에서 [source/build.cmd](source/build.cmd)를 실행하세요. v0.6.3은 HWiNFO SM2 서명 판독을 수정하고 센서 진단 정보를 추가했습니다.
+온도 연동에는 HWiNFO 공유 메모리가 필요합니다. 센서가 없으면 스마트로 시작합니다. 게임 CPU 2.0은 논리 코어 2개 분량입니다. 실제 상한은 Windows 코어 그룹과 기존 제한을 따릅니다. 설정 · 진단에서 언어를 바꾼 뒤 앱을 다시 실행하세요.

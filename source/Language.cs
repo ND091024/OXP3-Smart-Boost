@@ -3,10 +3,18 @@ internal static class AppLang
 {
     internal static readonly string[] Names = new string[] {"Auto · Windows", "한국어", "English", "日本語", "简体中文", "Español", "Português (BR)", "Deutsch", "Français"};
     static readonly string[] Codes = new string[] {"ko", "en", "ja", "zh", "es", "pt", "de", "fr"};
-    static string FileName { get { return System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "OXP3Boost.Language.txt"); } }
+    static string FileName { get { return System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "OXP3Boost-v0.7.0.Language.txt"); } }
     internal static readonly int Saved = Load();
     static int Load() {
-        try { return 1 + System.Array.IndexOf(Codes,System.IO.File.ReadAllText(FileName).Trim()); }
+        try {
+            foreach(var id in new[]{"v0.7.0","TEST16","TEST15","TEST14","TEST13","TEST12","TEST11","TEST10","TEST09","TEST08"}){
+                var name=FileName.Replace("v0.7.0",id);
+                if(System.IO.File.Exists(name))return 1 + System.Array.IndexOf(Codes,System.IO.File.ReadAllText(name).Trim());
+            }
+            var prev=FileName.Replace("-v0.7.0","");
+            if(System.IO.File.Exists(prev))return 1+System.Array.IndexOf(Codes,System.IO.File.ReadAllText(prev).Trim());
+            return 0;
+        }
         catch { return 0; }
     }
     internal static int Resolve(int selected, string culture) {
@@ -115,7 +123,7 @@ internal static class AppLang
         { 87, new string[] {"Check startup in FSE", "FSE で自動起動を確認", "请检查 FSE 自启动", "Verifique el inicio en FSE", "Verifique o início no FSE", "Autostart in FSE prüfen", "Vérifiez le démarrage en FSE"} },
         { 88, new string[] {"Old startup entry removal failed", "古いスタートアップ入り取り除きが失敗", "老初创入口移除失败", "El inicio de la entrada de startup no ha sido", "A remoção de entrada de startup falhou", "Startup-Einträge entnehmen nicht", "Le vieux départ de la startup échoue"} },
         { 89, new string[] {"Scheduled task confirmed", "ログインタスク確認済み", "已确认登录任务", "Tarea de inicio confirmada", "Tarefa de início confirmada", "Anmeldeaufgabe bestätigt", "Tâche de connexion confirmée"} },
-        { 90, new string[] {"Startup disabled", "スタートアップ障害", "初创残疾", "Startup disminuido", "Startup com deficiência", "Startup Behinderung", "Startup handicapé"} },
+        { 90, new string[] {"Startup disabled", "自動起動オフ", "自动启动已关闭", "Inicio desactivado", "Inicialização desativada", "Autostart aus", "Démarrage désactivé"} },
         { 91, new string[] {"Cannot verify startup", "スタートアップを確認できない", "无法验证初创", "No se puede comprobar la startup", "Não é possível verificar o startup", "Startup nicht verifiziert", "Pas de contrôle sur la startup"} },
         { 92, new string[] {"Start menu shortcut:", "メニューショートカット:", "开始菜单短片:", "Inicio del menú Shortcut:", "Comece com o menu Shortcut:", "Start Menu Shortcut:", "Démarrer le menu Shortcut :"} },
         { 93, new string[] {"Handoff pending:", "ハンディーフが待っている:", "哈德斯等待:", "El Handoff se espera:", "Handoff em pé:", "Handoff in der Haltung:", "Handoff en attente :"} },
@@ -204,7 +212,7 @@ internal static class AppLang
         { 178, new string[] {"Invalid CPU data format", "無効 CPU データ形式", "未有效的CPU数据格式", "Formato de datos de CPU", "Formato de dados CPU", "Invalid CPU Datenformat", "Formats de données CPU invalides"} },
         { 179, new string[] {"Invalid CPU group", "障害CPUグループ", "残疾 CPU 组", "El grupo de CPU invalido", "Invalidação do grupo CPU", "Invalid CPU Gruppe", "Un groupe de CPU invalide"} },
         { 180, new string[] {"Cannot verify CPU group", "CPUグループを確認できない", "无法验证CPU组", "No se puede verificar el grupo de CPU", "Não é possível verificar o grupo CPU", "nicht überprüft CPU-Gruppe", "Ne pas vérifier le groupe CPU"} },
-        { 181, new string[] {"Cannot read Smart frequencies. Use Full for this game.", "Cannot read Smart frequencies. Use Full for this game.", "Cannot read Smart frequencies. Use Full for this game.", "Cannot read Smart frequencies. Use Full for this game.", "Cannot read Smart frequencies. Use Full for this game.", "Es ist nicht möglich, Smart Frequencies zu lesen. Verwenden Sie Full für dieses Spiel.", "Cannot read Smart frequencies. Use Full for this game."} },
+        { 181, new string[] {"Cannot read Smart CPU limits.", "CPU の上限を取得できません。", "无法读取 CPU 频率限制。", "No se pueden leer los límites de CPU.", "Não foi possível ler os limites da CPU.", "CPU-Grenzen nicht lesbar.", "Limites du processeur indisponibles."} },
         { 182, new string[] {"Smart · Cores per group [", "Smart · Cores per group [", "Smart · Cores per group [", "Smart · Cores per group [", "Smart · Cores per group [", "Smart · Cores pro Gruppe [", "Smart · Cores per group ["} },
         { 183, new string[] {"No additional limits", "追加制限なし", "没有额外限制", "No hay límites adicionales", "Não há limites adicionais", "Keine zusätzlichen Grenzen", "Pas de limites supplémentaires"} },
         { 184, new string[] {"Shared limit", "共有限界", "共享限制", "límite compartido", "Limite compartilhado", "gemeinsame Grenze", "Limitations partagées"} },
@@ -271,9 +279,5 @@ internal static class AppLang
         { 245, new string[] {"Stable peak P / E", "安定したピーク P/E", "稳定峰 P / E", "Pico estable P / E", "Pico estável P / E", "Stabiler Pfeil P / E", "Pire et stable P/E"} },
         { 246, new string[] {"MHz · Near transitions", "MHz 近い移行", "MHz 接近过渡", "MHz: Transacciones cercanas", "MHz - Transmissão próxima", "MHz - nahe Übergangsleistungen", "MHz : transitions proches"} },
         { 247, new string[] {"MHz (0 = no samples)", "MHz(0=サンプルなし)", "MHz(0 = 没有样品)", "MHz (0 = no hay muestras)", "MHz (0 = não há amostras)", "MHz (0 = keine Proben)", "MHz (0 = pas de motifs)"} },
-        { 248, new string[] {"RTSS mean FPS below 80°C", "RTSSは80°C以下のFPSを意味します。", "RTSS 值 FPS 低于 80°C", "RTSS significa FPS por debajo de 80°C", "RTSS significa FPS abaixo de 80°C", "RTSS bedeutet FPS unter 80°C", "RTSS signifie FPS inférieur à 80°C"} },
-        { 249, new string[] {") · ≥ 80°C", "■ ≥80°C", "· ≥80°C", "· ≥ 80 °C", "· ≥ 80°C", "· ≥ 80 °C", "• ≥ 80°C"} },
-        { 250, new string[] {"Workload and frame generation affect samples. They do not establish causality.", "作業負荷とフレーム生成はサンプルに影響を与え、原因性を確立しない。", "工作负载和框架生成影响样品,它们不确定因果性。", "La carga de trabajo y la generación de cuadros afectan a las muestras. no establecen causalidad.", "A carga de trabalho e a geração de quadros afetam as amostras. não estabelecem causalidade.", "Arbeitsbelastung und Frame-Generation beeinflussen Proben. Sie stellen keine Causalität fest.", "La charge de travail et la génération du cadre affectent les échantillons. Ils ne établissent pas la causalité."} },
-        { 251, new string[] {"Time / phase / CPU Package / FPS / changes (last 900 samples)", "時間 / 段階 / CPU パッケージ / FPS / 変更(最後の 900 サンプル)", "时间 / 阶段 / CPU 包 / FPS / 变化(最后 900 个样品)", "Tiempo / Fase / Pacto de CPU / FPS / cambios (último 900 muestras)", "Tempo / Fase / Pacote CPU / FPS / alterações (último 900 amostras)", "Zeit / Phase / CPU Package / FPS / Änderungen (der letzten 900 Proben)", "Temps / phase / CPU Package / FPS / changements (plus de 900 échantillons)"} },
     };
 }

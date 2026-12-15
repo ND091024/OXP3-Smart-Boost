@@ -4,8 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · **Deutsch** · [Français](README.fr.md)
 
-> **v0.6.4 · 2026-12-13**  
-> Die App unterstützt 8 Sprachen und übernimmt standardmäßig die Windows-Sprache. In den Einstellungen oben ändern, die App vollständig beenden und neu öffnen.
+> **v0.7.0 · 2026-12-15**  
+> Smart Boost · 4 CPU profiles · Windows 11 x64 · .NET Framework 4.8
 
 # OXP3 Smart Boost
 
@@ -17,18 +17,20 @@ Aktiviert den CPU-Boost für registrierte Spiele. Nach dem letzten Spiel schalte
 > [!WARNING]
 > **Installation und Nutzung erfolgen auf eigene Verantwortung.** Inoffizielles Hilfsprogramm. Sichern Sie zuerst Ihre Daten und Einstellungen.
 
-**[Download · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.6.4/OXP3-Smart-Boost-v0.6.4.zip)** · [Ausführliche Anleitung · 한국어](README.txt)
+**[Download · v0.7.0 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.0/OXP3-Smart-Boost-v0.7.0.zip)** · [Ausführliche Anleitung · 한국어](README.txt)
 
-## Einrichtung
 
-1. Schließen Sie vor dem Update alle Spiele, warten Sie auf OFF und beenden Sie die alte Version. Entpacken Sie die ZIP-Datei und starten Sie `OXP3Boost.exe`.
-2. Fügen Sie die EXE-Datei des Spiels hinzu. Smart ist voreingestellt. Mit Full entfallen die zusätzlichen Taktgrenzen der App für dieses Spiel.
-3. Aktivieren Sie für die Temperaturregelung die HWiNFO-Sensoren und Shared Memory Support. Prüfen Sie CPU Package unter `Taktrate und Diagnose`.
+Spiele und alte Version beenden. In einen neuen Ordner entpacken und Start-Admin.cmd ausführen. Spiel-EXE registrieren, Überwachung einschalten und bei Bedarf Autostart erneut aktivieren. Full wechselt zu Smart. Leistung in OneXConsole einstellen.
 
-## Funktionsweise
+**HWiNFO → Sensors → Shared Memory Support → CPU Package**
 
-Smart begrenzt P / E + LP E auf 3.000 / 2.000 MHz. Ab 78 °C sinken die Grenzen auf 2.800 / 1.800 MHz. Bei 75 °C oder weniger gelten wieder die Ausgangswerte. Niedrigere bestehende Grenzen haben Vorrang.
+| CPU Boost | CPU Package | P / E (MHz) |
+| --- | --- | --- |
+| Performance | <70°C & CPU ≥2.0 × 3s | 3400 / 2200 |
+| Smart | Default | 3000 / 2000 |
+| Cool | ≥78°C | 2800 / 1800 |
+| Thermal limit | ≥82°C × 5s | 2600 / 1600 |
 
-Ohne Sensor startet Smart mit den Standardwerten. Bei Signalverlust bleiben die letzten Grenzen aktiv. Die Überwachung läuft bei geschlossenem Fenster weiter. Öffnen Sie die App nach einem Absturz erneut und prüfen Sie die Wiederherstellung, bevor Sie Einstellungen löschen.
+LP-E 1500 MHz · CPU 2.0 = 2 CPU seconds / second · AC + DC
 
-[TESTS](source/TESTS.txt) · [BUILD](source/build.cmd)
+[Release notes](RELEASE_NOTES_v0.7.0.md) · [SHA-256](downloads/SHA256SUMS.txt) · [Build](source/build.cmd)

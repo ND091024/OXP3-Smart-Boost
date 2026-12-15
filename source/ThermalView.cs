@@ -18,16 +18,32 @@ namespace OXP3Boost
         private HeatPolicy heat=new HeatPolicy();
         private GameMetrics metrics=new GameMetrics{Status=AppLang.T(213,"온도 확인 중")};
         private string sessionSensor="",lastSensorError="";
-        private bool appliedLower,readingMetrics,signalPending;
-        private uint fpsGame,lastStamp;
+        private bool readingMetrics,signalPending;
+        private Stage appliedStage;
+        private GameDemand demand=new GameDemand();
+        private readonly int[] stagePolls=new int[4];
+        private int loadSamples,loadHigh;
+        private double loadPeak;
+        private string sessionExe="";
+        private string SessionStats(){
+            return String.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "polls Smart={0} Perf={1} Cool={2} Protect={3} TempValid={4} TempMax={5:0.0} CPUvalid={6} CPUge2={7} CPUeqMax={8:0.00} Changes={9}",
+                stagePolls[0],stagePolls[1],stagePolls[2],stagePolls[3],heat.Valid,heat.Max,loadSamples,loadHigh,loadPeak,limitEvents);
+        }
+        static string StageName(Stage value){
+            switch(value){
+                case Stage.Performance:return L("퍼포먼스|Performance|性能優先|性能|Rendimiento|Desempenho|Leistung|Performance");
+                case Stage.Cool:return AppLang.T(217,"저발열");
+                case Stage.Protect:return L("발열 억제|Thermal limit|発熱抑制|控温|Límite térmico|Limite térmico|Hitzeschutz|Limite thermique");
+                default:return L("스마트|Smart|スマート|智能|Smart|Smart|Smart|Smart");
+            }
+        }
+        static string StageChanges(){return L("단계 전환|Stage changes|段階変更|阶段切换|Cambios|Mudanças|Stufenwechsel|Transitions");}
+        private uint gamePid;
         private readonly Queue<string> samples=new Queue<string>();
         private DateTime recentDrift,previousClock,lastStage,lastWake;
         private int stableP,stableE,shiftP,shiftE,limitEvents;
         private long metricsPolls;
-        private double fpsBelow,fpsHot;
-        private int countBelow,countHot;
-        
-
         private void SetupThermal()
         {
             // The registry notification is only a reason to re-read policy.
@@ -62,9 +78,10 @@ namespace OXP3Boost
         }
         private void BeginThermal(Profile profile,Guid plan)
         {
-            heat=new HeatPolicy{Cool=profile==Profile.Smart && appliedLower};metrics=new GameMetrics{Status=AppLang.T(213,"온도 확인 중")};samples.Clear();
+            demand=new GameDemand();heat=new HeatPolicy{Level=profile==Profile.Smart?appliedStage:Stage.Smart};metrics=new GameMetrics{Status=AppLang.T(213,"온도 확인 중")};samples.Clear();
             sessionSensor=lastSensorError="";
-            countBelow=countHot=0;fpsBelow=fpsHot=0;lastStamp=0;metricsPolls=0;
+            metricsPolls=0;Array.Clear(stagePolls,0,4);
+            loadSamples=loadHigh=0;loadPeak=0;sessionExe=testActive?"CPU-Test.exe":GameScan.Matched;
             stableP=stableE=shiftP=shiftE=limitEvents=0;
             recentDrift=previousClock=DateTime.MinValue; lastStage=DateTime.UtcNow;
             try{meter.Reset();}catch(Exception e){Paths.Log(AppLang.T(214,"앱 부하 측정 불가 ")+e.Message);}
@@ -72,7 +89,7 @@ namespace OXP3Boost
                 changes.Open(plan);
                 Paths.Log(changes.Active?AppLang.T(215,"전원 정책 알림 감시 시작"):AppLang.T(216,"전원 정책 주기 확인 사용"));
             }
-            sensors.Start();thermalTimer.Interval=1000;thermalTimer.Start();
+            if(diagnosticsOpen && Visible)sensors.Start();thermalTimer.Interval=1000;thermalTimer.Start();
         }
         private void EndThermal()
         {
@@ -81,6 +98,7 @@ namespace OXP3Boost
             if(!diagnosticsOpen || !Visible)thermalTimer.Stop();
             else {thermalTimer.Interval=1000;thermalTimer.Start();}
             Paths.Log(HeatSummary());
+            BootLog.Add("CPU SUMMARY",gamePid,sessionExe,SessionStats());
         }
         private void ReleaseThermal()
         {
@@ -89,13 +107,13 @@ namespace OXP3Boost
         private string HeatBadge()
         {
             if(!runningSession)return "";
-            return (lastProfile==Profile.Smart?(appliedLower?AppLang.T(217," 저발열"):AppLang.T(218," 기본")):"")+
+            return (lastProfile==Profile.Smart?" "+StageName(appliedStage):"")+
                 (metrics.Temp.HasValue?"  "+Temp():AppLang.T(219,"  ·  온도 미연결"));
         }
         private string Temp(){return metrics.Temp.HasValue?metrics.Temp.Value.ToString("0.0")+"°C":"—";}
         private string MetricSuffix()
         {
-            return "  ·  "+Temp()+(metrics.Fps.HasValue?"  ·  "+metrics.Fps.Value.ToString("0.0")+" FPS":"");
+            return "  ·  "+Temp();
         }
         private void SplitPeaks(CoreReading[] data)
         {
@@ -116,9 +134,9 @@ namespace OXP3Boost
             if(readingMetrics || exiting || IsDisposed)return;
             readingMetrics=true;
             int token=generation;
-            uint pid=runningSession?fpsGame:0;
+
             try{
-                var next=await Task.Run(()=>GameMetrics.Read(pid));
+                var next=await Task.Run(()=>GameMetrics.Read());
                 if(token!=generation || exiting || IsDisposed)return;
                 metrics=next;
                 int delay=next.Temp.HasValue || next.Status==AppLang.T(210,"HWiNFO 갱신 중")?1000:5000;
@@ -131,21 +149,21 @@ namespace OXP3Boost
                 metricsPolls++;
                 try{meter.Update(false);}catch{}
                 bool newPoll=next.Temp.HasValue && next.Poll>heat.LastPoll;
-                bool changed=heat.Observe(next);
-                if(next.Fps.HasValue && next.FrameStamp!=lastStamp && next.Temp.HasValue){
-                    lastStamp=next.FrameStamp;
-                    if(next.Temp>=80){countHot++;fpsHot+=next.Fps.Value;}
-                    else{countBelow++;fpsBelow+=next.Fps.Value;}
-                }
+                uint id=gamePid==0?GameScan.MatchedPid:gamePid;
+                double tick=GameDemand.Now;
+                double? load=demand.Read(!testActive && next.Temp.HasValue && (next.Temp<70 || heat.Level==Stage.Performance)?id:0,tick);
+                if(targetVerified)stagePolls[(int)appliedStage]++;
+                if(load.HasValue){loadSamples++;loadPeak=Math.Max(loadPeak,load.Value);if(load.Value>=2)loadHigh++;}
+                bool changed=heat.Observe(next,load,tick);
                 if(newPoll && next.Temp>=80 && heat.HotSamples==1)DiagnosticEvent(AppLang.T(220,"첫 80°C 이상 표본")+MetricSuffix());
                 if(changed && lastProfile==Profile.Smart)
-                    DiagnosticEvent((heat.Cool?AppLang.T(221,"78°C 이상 감지"):AppLang.T(222,"75°C 이하 복귀 조건 충족"))+MetricSuffix());
-                if(next.Temp.HasValue || next.Fps.HasValue){
+                    DiagnosticEvent("→ "+StageName(heat.Level)+MetricSuffix());
+                if(next.Temp.HasValue && (metricsPolls%5==0 || next.Temp>=78)){
                     if(samples.Count>=900)samples.Dequeue();
-                    samples.Enqueue(DateTime.Now.ToString("HH:mm:ss.fff")+"  "+(appliedLower?AppLang.T(217,"저발열"):lastProfile.ToString())+
-                        "  "+Temp()+"  "+(next.Fps.HasValue?next.Fps.Value.ToString("0.0"):"—")+"  "+incidents.Changes);
+                    samples.Enqueue(DateTime.Now.ToString("HH:mm:ss.fff")+"  "+StageName(appliedStage)+
+                        "  "+Temp()+"  "+incidents.Changes);
                 }
-                if(lastProfile==Profile.Smart && appliedLower!=heat.Cool && targetVerified && !busy)await CheckGames();
+                if(lastProfile==Profile.Smart && appliedStage!=heat.Level && targetVerified && !busy)await CheckGames();
                 if(!IsDisposed && !exiting && Visible){DrawButtons();UpdateDiagnostics();}
             }catch(Exception e){Paths.Log(AppLang.T(223,"온도 진단 오류 ")+e.Message);}
             finally{readingMetrics=false;}
@@ -153,21 +171,20 @@ namespace OXP3Boost
         private string HeatSummary()
         {
             return AppLang.T(224,"CPU Package 최고 ")+(heat.Valid==0?"—":heat.Max.ToString("0.0")+"°C")+AppLang.T(225," · 80°C 이상 ")+heat.HotSamples+
-                " / "+heat.Valid+AppLang.T(226," 표본 · 저발열 전환 ")+limitEvents+AppLang.T(17,"회");
+                " / "+heat.Valid+AppLang.T(230," 표본")+" · "+StageChanges()+" "+limitEvents+AppLang.T(17,"회");
         }
         private void DrawHeat()
         {
             if(!diagnosticsOpen || !Visible)return;
             string source=metrics.Temp.HasValue?"CPU Package  "+Temp():metrics.Status;
-            string status=lastProfile==Profile.Smart?(appliedLower?AppLang.T(217,"저발열"):AppLang.T(218,"기본")):lastProfile.ToString();
-            heatLabel.Text=source+"    ·    "+(sessionStart==DateTime.MinValue?"Smart 78°C ↓  /  75°C ↑":(runningSession?"":AppLang.T(227,"직전 "))+status+
-                AppLang.T(228,"    ·    최고 ")+(heat.Valid>0?heat.Max.ToString("0.0")+"°C":"—")+AppLang.T(229,"    ·    80°C 이상 ")+heat.HotSamples+" / "+heat.Valid+AppLang.T(230," 표본"))+
-                (runningSession && metrics.Fps.HasValue?"   ·   "+metrics.Fps.Value.ToString("0.0")+" FPS":"");
-            heatLabel.BackColor=!metrics.Temp.HasValue?Color.FromArgb(255,242,209):metrics.Temp>=78?Color.FromArgb(255,226,213):Color.FromArgb(218,243,235);
-            heatLabel.ForeColor=Color.FromArgb(31,56,87);
+            string status=lastProfile==Profile.Smart?StageName(appliedStage):lastProfile.ToString();
+            heatLabel.Text=source+"    ·    "+(sessionStart==DateTime.MinValue?TemperatureGuide():(runningSession?"":AppLang.T(227,"직전 "))+status+
+                AppLang.T(228,"    ·    최고 ")+(heat.Valid>0?heat.Max.ToString("0.0")+"°C":"—")+AppLang.T(229,"    ·    80°C 이상 ")+heat.HotSamples+" / "+heat.Valid+AppLang.T(230," 표본"));
+            heatLabel.BackColor=Dark?(!metrics.Temp.HasValue?Color.FromArgb(65,49,15):metrics.Temp>=78?Color.FromArgb(80,37,26):Color.FromArgb(9,57,46)):!metrics.Temp.HasValue?Color.FromArgb(255,242,209):metrics.Temp>=78?Color.FromArgb(255,226,213):Color.FromArgb(218,243,235);
+            heatLabel.ForeColor=Ink;
             loadLabel.Text=(sessionStart==DateTime.MinValue?AppLang.T(39,"대기 중"):(runningSession?"":AppLang.T(227,"직전  "))+meter.Brief())+
                 (runningSession && lastProfile==Profile.Smart?(changes.Active?AppLang.T(231,"    ·    정책 알림 감시"):AppLang.T(232,"    ·    주기 감시")):"")+
-                AppLang.T(233,"    ·    저발열 전환 ")+limitEvents+AppLang.T(17,"회");
+                "   ·   "+StageChanges()+" "+limitEvents+AppLang.T(17,"회");
             if((message.Text.StartsWith(AppLang.T(56,"저장 완료   ·   문서 폴더   /")) || message.Text.StartsWith(AppLang.T(57,"저장 실패 ·"))))return;
             if(metrics.Temp.HasValue)
                 message.Text=(runningSession && segmentCaps!=""?AppLang.T(234,"Smart 목표  ")+segmentCaps+"   ·   ":AppLang.T(235,"온도 연결됨   ·   "))+metrics.Layout;
@@ -179,15 +196,12 @@ namespace OXP3Boost
         }
         private void ThermalReport(StringBuilder b)
         {
-            b.AppendLine(HeatSummary()).AppendLine(meter.Summary());
-            b.AppendLine(AppLang.T(240,"게임 중 센서 조회 ")+metricsPolls+AppLang.T(241,"회 · ")+sessionSensor+AppLang.T(242," · Smart 78°C 진입 / 75°C 복귀"));
+            b.AppendLine(HeatSummary()).AppendLine(SessionStats()).AppendLine(meter.Summary()).AppendLine(UsageLog.Last);
+            b.AppendLine(AppLang.T(240,"게임 중 센서 조회 ")+metricsPolls+AppLang.T(241,"회 · ")+sessionSensor+" · "+TemperatureGuide());
             if(lastSensorError!="")b.AppendLine(AppLang.T(243,"게임 중 마지막 센서 오류 · ")+lastSensorError);
             b.AppendLine(AppLang.T(244,"현재 센서 · ")+metrics.Status+" "+Temp()+" · "+metrics.Layout+" · poll "+metrics.Poll);
             b.AppendLine(AppLang.T(245,"안정 구간 추정 최고 P / E 계열 ")+stableP+" / "+stableE+AppLang.T(246," MHz · 전환·불일치 인접 구간 ")+shiftP+" / "+shiftE+AppLang.T(247," MHz (0은 표본 없음)"));
-            b.AppendLine(AppLang.T(248,"RTSS 화면 전경 표본 평균 FPS  ·  80°C 미만 ")+(countBelow==0?"—":(fpsBelow/countBelow).ToString("0.0"))+
-                " ("+countBelow+AppLang.T(249,")  ·  80°C 이상 ")+(countHot==0?"—":(fpsHot/countHot).ToString("0.0"))+" ("+countHot+")");
-            b.AppendLine(AppLang.T(250,"온도 구간별 표본은 장면별 부하와 프레임 생성의 영향을 받습니다. 인과관계를 입증하지 않습니다."));
-            b.AppendLine(AppLang.T(251,"시각 / 단계 / CPU Package / RTSS FPS / 누적 상한 변경 횟수 (최근 900건, 동일 센서 값 재표시 가능)"));
+            b.AppendLine("Time / CPU Smart / CPU Package / Changes");
             foreach(string line in samples)b.AppendLine(line);
         }
     }

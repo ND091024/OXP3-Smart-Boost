@@ -137,7 +137,7 @@ namespace OXP3Boost
                     if(ex.NativeErrorCode!=2 && ex.NativeErrorCode!=1168 && ex.NativeErrorCode!=50)throw;
                 }
             }
-            if(!result.Any(r=>r.Index==0))throw new IOException(AppLang.T(181,"Smart 주파수 설정을 읽지 못했습니다. 해당 게임의 Full 모드를 사용하세요."));
+            if(!result.Any(r=>r.Index==0))throw new IOException(AppLang.T(181,"Smart 주파수 설정을 읽지 못했습니다."));
             if(result.Count!=targets.Length)foreach(var r in result)r.Target=3000;
             Paths.Log(AppLang.T(182,"Smart · CPU 그룹별 코어 수 [")+String.Join(",",cores)+"] · "+LimitText(result));
             return result;
@@ -150,8 +150,8 @@ namespace OXP3Boost
                 uint a=r.Limited(r.AC),d=r.Limited(r.DC);
                 return a==d?a.ToString():a+"("+d+")";
             });
-            string label=caps.All(r=>r.Target>=2800)?AppLang.T(184,"공통 제한"):
-                caps.Count==3?"P/E/LP":caps[0].Target>=1800?"P/E+LP":"P+E/LP";
+            string label=caps.All(r=>r.Target>=2400)?AppLang.T(184,"공통 제한"):
+                caps.Count==3?"P/E/LP":caps[0].Target>1500?"P/E+LP":"P+E/LP";
             return label+" "+String.Join(" / ",values)+" MHz";
         }
 
@@ -172,14 +172,14 @@ namespace OXP3Boost
                 smart==(record.Caps.Count>0) && CapsMatch(id,record,smart);
         }
 
-        internal static void Set(BoostLedger state,Guid id,Profile mode,bool cool=false)
+        internal static void Set(BoostLedger state,Guid id,Profile mode,Stage stage=Stage.Smart)
         {
             var record=state.For(id);
             bool on=mode!=Profile.Off, smart=mode==Profile.Smart;
             var before=Read(id);
             uint value=Mode(on);
             if(smart && record.Caps.Count==0)record.Caps=Snapshot(id);
-            if(smart)HeatPolicy.Retarget(record.Caps,cool);
+            if(smart)HeatPolicy.Retarget(record.Caps,stage);
             bool capsChanged=!CapsMatch(id,record,smart);
             record.NeedsApply |= before.Any(n=>n!=value) || capsChanged;
             if(on)record.Pending=true;

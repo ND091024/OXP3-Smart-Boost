@@ -4,8 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · **日本語** · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **v0.6.4 · 2026-12-13**  
-> アプリが8言語に対応しました。既定は Windows の表示言語です。設定画面上部で変更後、アプリを完全に終了して再起動してください。
+> **v0.7.0 · 2026-12-15**  
+> Smart Boost · 4 CPU profiles · Windows 11 x64 · .NET Framework 4.8
 
 # OXP3 Smart Boost
 
@@ -17,18 +17,20 @@
 > [!WARNING]
 > **インストールと使用はご自身の責任で行ってください。** 非公式ツールです。事前にデータと設定をバックアップしてください。
 
-**[ダウンロード · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.6.4/OXP3-Smart-Boost-v0.6.4.zip)** · [詳細ガイド · 한국어](README.txt)
+**[ダウンロード · v0.7.0 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.0/OXP3-Smart-Boost-v0.7.0.zip)** · [詳細ガイド · 한국어](README.txt)
 
-## 導入手順
 
-1. 更新時はゲームを終了し、OFF を確認して旧版を終了します。ZIP を展開して `OXP3Boost.exe` を起動します。
-2. ゲームの EXE を登録します。既定は Smart です。ゲームごとに Full を選ぶとアプリ独自の上限を解除できます。
-3. 温度連動には HWiNFO のセンサーと Shared Memory Support を有効にし、`クロックと診断` で CPU Package を確認します。
+ゲームと旧版を終了し、新しいフォルダーに展開して Start-Admin.cmd を実行します。ゲームの EXE を登録し、監視を有効にします。自動起動は再設定してください。Full はスマートに移行します。電力は OneXConsole で設定します。
 
-## 動作の仕組み
+**HWiNFO → Sensors → Shared Memory Support → CPU Package**
 
-Smart の P / E + LP E 上限は通常 3,000 / 2,000 MHz です。78°C 以上で 2,800 / 1,800 MHz に引き下げ、75°C 以下で戻します。既存の上限が低い場合はそちらを優先します。
+| CPU Boost | CPU Package | P / E (MHz) |
+| --- | --- | --- |
+| Performance | <70°C & CPU ≥2.0 × 3s | 3400 / 2200 |
+| Smart | Default | 3000 / 2000 |
+| Cool | ≥78°C | 2800 / 1800 |
+| Thermal limit | ≥82°C × 5s | 2600 / 1600 |
 
-センサーなしでは通常値で開始し、通信が途切れた場合は直前の値を維持します。ウィンドウを閉じても監視は続きます。異常終了後は設定を削除せず、再起動して復元を確認してください。
+LP-E 1500 MHz · CPU 2.0 = 2 CPU seconds / second · AC + DC
 
-[TESTS](source/TESTS.txt) · [BUILD](source/build.cmd)
+[Release notes](RELEASE_NOTES_v0.7.0.md) · [SHA-256](downloads/SHA256SUMS.txt) · [Build](source/build.cmd)
