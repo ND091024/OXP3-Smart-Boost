@@ -17,7 +17,7 @@
 > [!WARNING]
 > **インストールと使用はご自身の責任で行ってください。** 非公式ツールです。事前にデータと設定をバックアップしてください。
 
-**[ダウンロード · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.4.zip)** · [詳細ガイド · 한국어](README.txt)
+**[ダウンロード · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.6.4/OXP3-Smart-Boost-v0.6.4.zip)** · [詳細ガイド · 한국어](README.txt)
 
 ## 導入手順
 

@@ -17,7 +17,7 @@ Aktiviert den CPU-Boost für registrierte Spiele. Nach dem letzten Spiel schalte
 > [!WARNING]
 > **Installation und Nutzung erfolgen auf eigene Verantwortung.** Inoffizielles Hilfsprogramm. Sichern Sie zuerst Ihre Daten und Einstellungen.
 
-**[Download · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.4.zip)** · [Ausführliche Anleitung · 한국어](README.txt)
+**[Download · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.6.4/OXP3-Smart-Boost-v0.6.4.zip)** · [Ausführliche Anleitung · 한국어](README.txt)
 
 ## Einrichtung
 

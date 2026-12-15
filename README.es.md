@@ -17,7 +17,7 @@ Activa el turbo de la CPU al iniciar un juego registrado. Al cerrar el último, 
 > [!WARNING]
 > **La instalación y el uso son responsabilidad de quien instala el programa.** Herramienta no oficial. Guarda una copia de tus datos y ajustes antes de empezar.
 
-**[Descargar · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.4.zip)** · [Guía completa · 한국어](README.txt)
+**[Descargar · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.6.4/OXP3-Smart-Boost-v0.6.4.zip)** · [Guía completa · 한국어](README.txt)
 
 ## Primeros pasos
 

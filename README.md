@@ -24,7 +24,7 @@ ONEXPLAYER 3에서 등록한 게임을 실행하면 CPU 부스트를 켜고, 마
 >
 > 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
 
-**[v0.6.4 ZIP 다운로드 · OXP3 전용](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.4.zip)** · [설치 및 사용 설명서](README.txt) · [검증 기록](source/TESTS.txt)
+**[v0.6.4 ZIP 다운로드 · OXP3 전용](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.6.4/OXP3-Smart-Boost-v0.6.4.zip)** · [설치 및 사용 설명서](README.txt) · [검증 기록](source/TESTS.txt)
 
 ## 시작하기
 

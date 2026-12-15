@@ -17,7 +17,7 @@ Turns CPU boost on for registered games. When the last one exits, the app disabl
 > [!WARNING]
 > **You are responsible for installing and using this software.** This is an unofficial utility. Back up your data and settings first.
 
-**[Download · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.4.zip)** · [Full guide · 한국어](README.txt)
+**[Download · v0.6.4 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.6.4/OXP3-Smart-Boost-v0.6.4.zip)** · [Full guide · 한국어](README.txt)
 
 ## Getting started
 

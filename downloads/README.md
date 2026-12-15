@@ -13,7 +13,7 @@
 >
 > 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
 
-[v0.6.4 ZIP 다운로드 · OXP3 전용](https://github.com/ND091024/OXP3-Smart-Boost/raw/refs/heads/main/downloads/OXP3-Smart-Boost-v0.6.4.zip) · [SHA-256](SHA256SUMS.txt) · [설치 안내](../README.md)
+[v0.6.4 ZIP 다운로드 · OXP3 전용](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.6.4/OXP3-Smart-Boost-v0.6.4.zip) · [SHA-256](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.6.4/SHA256SUMS.txt) · [설치 안내](../README.md)
 
 
 **v0.6.4** · 앱 화면이 8개 언어를 지원합니다. 기본값은 Windows 표시 언어입니다. 설정 화면 상단에서 변경한 뒤 앱을 완전히 종료하고 다시 실행하세요.
