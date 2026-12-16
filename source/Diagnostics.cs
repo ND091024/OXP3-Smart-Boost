@@ -211,7 +211,7 @@ namespace OXP3Boost
                 string dir=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                 if(String.IsNullOrWhiteSpace(dir))throw new IOException(AppLang.T(50,"문서 폴더를 확인할 수 없습니다."));
                 string file="OXP3-Diag-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".txt";
-                var sb=new StringBuilder("OXP3 Smart Boost 0.7.1 · "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                var sb=new StringBuilder("OXP3 Smart Boost 0.7.2 · "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 sb.AppendLine().AppendLine(heading.Text).AppendLine(caption.Text);
                 if(sessionStart!=DateTime.MinValue)sb.AppendLine(AppLang.T(51,"측정 구간 시작 ")+sessionStart.ToString("yyyy-MM-dd HH:mm:ss"));
                 if(segmentCaps!="")sb.AppendLine(AppLang.T(52,"게임 중 Smart 상한 ")+segmentCaps);
@@ -261,13 +261,13 @@ namespace OXP3Boost
             diagnostics.Controls.Add(heatLabel,0,2);
             Style(loadLabel,11,false);diagnostics.Controls.Add(loadLabel,0,3);
             diagnostics.Controls.Add(table,0,4);diagnostics.Controls.Add(trace,0,5);diagnostics.Controls.Add(message,0,6);
-            var actions=new TableLayoutPanel{Dock=DockStyle.Fill,RowCount=1,ColumnCount=4};
-            for(int i=0;i<4;i++)actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,25));
+            var actions=new TableLayoutPanel{Dock=DockStyle.Fill,RowCount=1,ColumnCount=5};
+            foreach(float w in new float[]{22,21,21,19,17})actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,w));
             var handlers=new Action[]{delegate{diagnosticsOpen=false;diagnostics.Visible=false;mainGrid.Visible=true;},
-                SaveDiagnostic,OpenLog,HideSettings};
-            for(int i=0;i<4;i++){
+                SaveDiagnostic,OpenLog,HideSettings,ExitUtility};
+            for(int i=0;i<5;i++){
                 int ix=i;
-                var b=new Touch{Dock=DockStyle.Fill,Text=new[]{AppLang.T(62,"설정으로"),AppLang.T(63,"진단 저장"),AppLang.T(64,"기록 열기"),AppLang.T(65,"창 숨기기")}[i]};
+                var b=new Touch{Dock=DockStyle.Fill,Text=new[]{L("← 이전 화면|← Back|← 戻る|← 返回|← Volver|← Voltar|← Zurück|← Retour"),AppLang.T(63,"진단 저장"),AppLang.T(64,"기록 열기"),AppLang.T(65,"창 숨기기"),AppLang.T(108,"앱 종료")}[i],Tag=i==4?"exit":i==3?"hide":null};
                 b.Click+=delegate{handlers[ix]();};actions.Controls.Add(b,i,0);
             }
             diagnostics.Controls.Add(actions,0,7);Controls.Add(diagnostics);

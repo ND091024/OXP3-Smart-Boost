@@ -29,6 +29,8 @@ namespace OXP3Boost{
             var state=g.Save();g.TranslateTransform(x,y);g.ScaleTransform(size/24,size/24);
             using(var p=new Pen(fg,1.85f){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})
             using(var b=new SolidBrush(fg)){
+                if(kind=="exit"){g.DrawArc(p,3,3,18,18,-55,290);g.DrawLine(p,12,1,12,12);}
+                if(kind=="hide"){g.DrawLine(p,12,3,12,15);g.DrawLine(p,6,10,12,16);g.DrawLine(p,18,10,12,16);g.DrawLine(p,3,21,21,21);}
                 if(kind=="bolt")g.FillPolygon(b,new PointF[]{new PointF(14,1),new PointF(3,14),new PointF(11,14),new PointF(9,23),new PointF(21,9),new PointF(13,9)});
                 if(kind=="cpu"){
                     g.DrawRectangle(p,5,5,14,14);g.DrawRectangle(p,9,9,6,6);
@@ -115,7 +117,20 @@ namespace OXP3Boost{
                 e.Graphics.Clear(Parent==null?Canvas:Parent.BackColor);
                 bool fill=BackColor==ActionFill;
                 Color bg=!Enabled?Soft:down?Tint:over && !fill?FlatAppearance.MouseOverBackColor:BackColor;
-                Face(e.Graphics,ClientRectangle,Text,bg,!Enabled?Muted:down?Blue:ForeColor,Focused && ShowFocusCues?Blue:FlatAppearance.BorderColor,
+                string role=Tag as string;
+                if(Enabled && (role=="exit" || role=="hide") && Width>=8 && Height>=8){
+                    bool quit=role=="exit";
+                    Color fg=quit?Alert:Ink;
+                    if(quit)bg=Dark?(over || down?Color.FromArgb(84,40,48):Color.FromArgb(55,32,38)):
+                        (over || down?Color.FromArgb(255,217,221):Color.FromArgb(255,242,243));
+                    var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+                    float u=Math.Min(Font.GetHeight(g)/17f,Math.Min(Height/40f,Width/118f));
+                    Round(g,new RectangleF(1,1,Width-2,Height-2),9*u,bg,quit?Alert:Edge);
+                    float n=Math.Min(14*u,(Width-40*u)/Math.Max(1,Text.Length*(AppLang.Index==0||AppLang.Index==2||AppLang.Index==3?1f:.66f)));
+                    float span=Math.Min(Width-10*u,26*u+Text.Length*n*(AppLang.Index==0||AppLang.Index==2||AppLang.Index==3?1f:.66f));
+                    Glyph(g,role,(Width-span)/2,Height/2-9*u,18*u,fg);
+                    Print(g,Text,new RectangleF(26*u,0,Width-26*u,Height),n,fg,true,true);
+                }else Face(e.Graphics,ClientRectangle,Text,bg,!Enabled?Muted:down?Blue:ForeColor,Focused && ShowFocusCues?Blue:FlatAppearance.BorderColor,
                     Font.GetHeight(e.Graphics)/17f,fill || BackColor==Tint);
                 if(Focused && ShowFocusCues && Width>12 && Height>12)ControlPaint.DrawFocusRectangle(e.Graphics,new Rectangle(5,5,Width-10,Height-10),ForeColor,bg);
             }

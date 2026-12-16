@@ -120,7 +120,7 @@ namespace OXP3Boost
                     File.Move(file,file+".old");
                 }
                 string header=File.Exists(file)?"":"Version,Run,LocalTime,Event,Scope,Session,GameExe,Mode,Seconds,Samples,LogicalCPUs,AppCPUSeconds,AppAvgCPUPercent,PeakIntervalCPUPercent,AppAvgMiB,MaxObservedMiB,MemoryCoveredSec,PeakIntervals,PeakIntervalSeconds\r\n";
-                File.AppendAllText(file,header+"0.7.1,"+run+","+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss",CultureInfo.InvariantCulture)+","+
+                File.AppendAllText(file,header+"0.7.2,"+run+","+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss",CultureInfo.InvariantCulture)+","+
                     action+","+scope+","+(specific?Key:"")+","+(specific?title:"")+","+(specific?mode:"")+","+data.Row(cores)+"\r\n",Encoding.UTF8);
             }catch(IOException){}catch(UnauthorizedAccessException){}
         }
@@ -129,7 +129,7 @@ namespace OXP3Boost
     {
         internal static string Create(string source){
             if(!File.Exists(Path.Combine(source,"resources.csv")))throw new IOException("No resources.csv. Run OXP3Boost.exe first.");
-            string path=Path.Combine(source,"OXP3-v0.7.1-Report-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff",CultureInfo.InvariantCulture)+".zip");
+            string path=Path.Combine(source,"OXP3-v0.7.2-Report-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff",CultureInfo.InvariantCulture)+".zip");
             string pending=path+".part";
             try{
                 using(var output=new FileStream(pending,FileMode.CreateNew,FileAccess.Write))

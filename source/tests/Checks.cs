@@ -14,6 +14,16 @@ class Checks{
             return;
         }
             var t = new DateTime(2026, 1, 1);
+            var exit = new ExitWhenIdle();
+            Check(!exit.Ready(Match.Running,false,false,t),"no exit during game");
+            Check(!exit.Ready(Match.NotRunning,true,false,t),"no exit during cleanup");
+            Check(!exit.Ready(Match.NotRunning,false,true,t),"no exit during test");
+            Check(!exit.Ready(Match.NotRunning,false,false,t),"grace period starts");
+            Check(!exit.Ready(Match.Unknown,false,false,t.AddSeconds(4)),"uncertain path resets grace");
+            Check(!exit.Ready(Match.NotRunning,false,false,t.AddSeconds(5)),"restart grace");
+            Check(exit.Ready(Match.NotRunning,false,false,t.AddSeconds(8)),"exit when restored and idle");
+            exit.Reset();
+            Check(!exit.Ready(Match.NotRunning,false,false,t.AddSeconds(10)),"reopening cancels exit");
             var s = new WatchPolicy(false);
             Check(s.Decide(true, Match.NotRunning, t) == null, "idle leaves OneXConsole alone");
             Check(s.Decide(false, Match.Running, t) == null, "disabled does not start a session");

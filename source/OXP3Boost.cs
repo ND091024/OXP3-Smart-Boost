@@ -13,7 +13,7 @@ using System.Xml.Serialization;
 
 using Microsoft.Win32;
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-[assembly: System.Reflection.AssemblyVersion("0.7.1.0")]
+[assembly: System.Reflection.AssemblyVersion("0.7.2.2")]
 
 namespace OXP3Boost
 {
@@ -426,7 +426,7 @@ namespace OXP3Boost
         internal static string Startup(bool enabled)
         {
             LoginTask.Configure(LoginTask.Installed,enabled);
-            if(LoginTask.Registered()!=enabled)throw new IOException("v0.7.1 · Task Scheduler");
+            if(LoginTask.Registered()!=enabled)throw new IOException("v0.7.2 · Task Scheduler");
             return enabled?AppLang.T(89,"로그인 예약 확인")+" · ADMIN":AppLang.T(90,"자동 시작 꺼짐");
         }
         internal static string CheckStartup(bool enabled){
@@ -654,7 +654,7 @@ namespace OXP3Boost
         private DateTime nextAttempt;
         private Match lastMatch = Match.NotRunning;
 
-        private bool handover, settingsOpen, exitRequested;
+        private bool handover, settingsOpen, exitRequested, exitDialog;
         private readonly ExitWhenIdle exitPolicy = new ExitWhenIdle();
         private uint lastForegroundPid;
         private bool observedIdle;
@@ -679,12 +679,12 @@ namespace OXP3Boost
             try {
                 if(!Device.Admin()){
                     startup.Checked=prior;
-                    MessageBox.Show(this,L("앱을 트레이에서 종료한 후 Start-Admin.cmd로 다시 열어 주세요.|Quit from the tray and reopen with Start-Admin.cmd.|トレイから終了し Start-Admin.cmd で再起動してください。|请从托盘退出并用 Start-Admin.cmd 重新启动。|Sal desde la bandeja y abre Start-Admin.cmd.|Saia pela bandeja e abra Start-Admin.cmd.|Im Infobereich beenden und Start-Admin.cmd öffnen.|Quittez depuis la zone de notification et lancez Start-Admin.cmd."),WindowsStartLabel());
+                    MessageBox.Show(this,L("트레이에서 앱을 종료하고 바탕화면의 OXP3 Smart Boost를 관리자 권한으로 실행하세요.|Exit from the tray and run the desktop shortcut as administrator.|トレイで終了してショートカットを管理者として起動してください。|从托盘退出后，以管理员身份运行桌面快捷方式。|Cierre desde la bandeja y abra el acceso directo como administrador.|Saia pela bandeja e execute o atalho como administrador.|Über das Tray beenden und die Verknüpfung als Administrator starten.|Quittez depuis la zone de notification et lancez le raccourci en administrateur."),WindowsStartLabel());
                     return;
                 }
                 if(startup.Checked && MessageBox.Show(this,
-                    L("관리자 권한으로 로그인 시 자동 시작할까요? Program Files에 v0.7.1를 복사하고 기존 0.6.4 및 TEST08·09·10·11·12·13·14·15·16 로그인 작업은 해제할 때까지 일시 중지합니다.|Start elevated at sign-in? Copies v0.7.1 to Program Files and pauses 0.6.4, TEST08, TEST09, TEST10, TEST11, TEST12, TEST13, TEST14, TEST15 and TEST16 logon tasks until disabled.|ログイン時に管理者として起動しますか？Program Files にコピーし、解除まで 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 のタスクを停止します。|登录时以管理员身份启动？复制到 Program Files，关闭前暂停 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 任务。|¿Iniciar como administrador? Se copiará a Program Files y se pausará la tarea 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 hasta desactivar.|Iniciar como administrador? Copia para Program Files e pausa a tarefa 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 até desativar.|Beim Anmelden mit Adminrechten starten? Kopie in Program Files. Aufgabe 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 wird bis zum Abschalten pausiert.|Démarrer en administrateur à la connexion ? Copie dans Program Files et suspend la tâche 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 jusqu’à désactivation."),
-                    "Smart Boost v0.7.1",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){startup.Checked=prior;return;}
+                    L("Windows 로그인 시 관리자 권한으로 자동 실행할까요? 기존 구버전의 자동 실행 작업은 이 기능을 끌 때까지 일시 중지됩니다.|Start as administrator at sign-in? Older startup tasks will pause until you turn this off.|ログイン時に管理者として起動しますか？無効にするまで旧版のタスクは停止します。|登录时以管理员身份启动？关闭此选项前将暂停旧版启动任务。|¿Iniciar como administrador al entrar? Se pausarán las tareas anteriores hasta desactivar esta opción.|Iniciar como administrador ao entrar? Tarefas antigas ficarão pausadas até desativar esta opção.|Bei Anmeldung als Administrator starten? Frühere Aufgaben bleiben bis zum Abschalten pausiert.|Démarrer en administrateur à la connexion ? Les anciennes tâches seront suspendues jusqu’à la désactivation."),
+                    "Smart Boost v0.7.2",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){startup.Checked=prior;return;}
                 string info = Instance.Startup(startup.Checked);
                 settings.StartAtLogin = startup.Checked;BootLog.Add("LOGIN SET",0,"",startup.Checked?"ON":"OFF");
                 Paths.Save(settings);
@@ -705,7 +705,7 @@ namespace OXP3Boost
             settingsOpen=origin!="LOGIN"; settings = data;Dark=data.BlackTheme;
             launchInfo = origin;
             policy = new WatchPolicy(data.PendingOff);
-            Text = "OXP3 Smart Boost 0.7.1";
+            Text = "OXP3 Smart Boost 0.7.2";
             try{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;}catch{Icon=SystemIcons.Application;}
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 10F);
@@ -756,7 +756,7 @@ namespace OXP3Boost
             poll.Tick += async delegate { UsageLog.Poll();if(Paths.Pending)Paths.Retry(settings);ConsumeOpenRequest(); await CheckGames(); };
             
             poll.Start();
-            Paths.Log("v0.7.1 " + launchInfo + " · " + startupInfo + " · " +
+            Paths.Log("v0.7.2 " + launchInfo + " · " + startupInfo + " · " +
                 (settings.Enabled ? AppLang.T(112,"감시 중") : AppLang.T(113,"감시 꺼짐")) + AppLang.T(114," · 등록 ") + settings.Games.Count);
             EventLine(launchInfo + " · " + startupInfo);
             try{
@@ -794,7 +794,7 @@ namespace OXP3Boost
             cycle.Text=AppLang.T(120,"간편 테스트 · ")+"CPU";
             history.Enabled = true;
             enable.Enabled = !testActive && !busy && (settings.Enabled || (settings.Games.Count > 0));
-            enable.Text = settings.Enabled ? AppLang.T(121,"자동 감시 중지") : AppLang.T(107,"자동 감시 시작");
+
             string state = settings.Enabled ? AppLang.T(112,"감시 중") : AppLang.T(113,"감시 꺼짐");
             summary.Text = launchInfo + "   ·   " + state + AppLang.T(122,"   ·   등록 ") +
                 settings.Games.Count + AppLang.T(123,"개") + (policy.Pending ? "   ·   "+(targetVerified && attemptedTarget.HasValue ? attemptedTarget.Value.ToString()+HeatBadge() : AppLang.T(124,"전환 확인 중")) : "");
@@ -860,7 +860,7 @@ namespace OXP3Boost
         private void ShowSettings()
         {
             if (exiting || IsDisposed) return;
-            if (exitRequested) { exitRequested = false; exitPolicy.Reset(); }
+            if (exitRequested) { exitRequested = false; exitPolicy.Reset(); Say(L("종료 예약을 취소했습니다.|Exit canceled.|終了をキャンセルしました。|已取消退出。|Salida cancelada.|Saída cancelada.|Beenden abgebrochen.|Fermeture annulée.")); }
             settingsOpen = true;
             if (WindowState == FormWindowState.Minimized) WindowState = restoreState;
             if (!Visible) {Show();DrawButtons();}
@@ -1176,7 +1176,15 @@ namespace OXP3Boost
 
         private void ExitUtility()
         {
-            if (exiting) return;
+            if (exiting || exitRequested || exitDialog) return;
+            bool wait=runningSession || testActive || policy.Pending || (settings.Enabled && lastMatch!=Match.NotRunning);
+            if(wait){
+                exitDialog=true;
+                try {
+                    if(MessageBox.Show(L("게임이나 테스트가 끝나고 CPU 설정이 복구되면 앱이 종료됩니다. 종료를 예약할까요?|Exit after the game or test ends and CPU settings are restored?|ゲームやテスト終了後、CPU設定を復元して終了しますか？|游戏或测试结束并恢复 CPU 设置后退出？|¿Salir tras finalizar el juego o prueba y restaurar la CPU?|Sair após o jogo ou teste e a restauração da CPU?|Nach Spiel oder Test und Wiederherstellung der CPU-Einstellungen beenden ?|Quitter après la fin du jeu ou test et le rétablissement du processeur ?"),Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                } finally {exitDialog=false;}
+                if(exiting || IsDisposed)return;
+            }
             exitRequested = true;
             HideSettings();
             Paths.Log(AppLang.T(151,"앱 종료 요청 · 등록 게임 종료 및 부스트 정리 대기"));
@@ -1373,7 +1381,7 @@ namespace OXP3Boost
             }
             bool login=args.Contains(LoginTask.Argument);
             if(login && (!Native.Same(Application.ExecutablePath,LoginTask.Installed) || !Device.Admin()))return 1;
-            string origin=login?"LOGIN":"v0.7.1";
+            string origin=login?"LOGIN":"v0.7.2";
             using (var gate = new Mutex(false, "Local\\OXP3Boost-25BB67E8"))
             {
 
@@ -1407,7 +1415,7 @@ namespace OXP3Boost
                 }
                 catch (Exception e)
                 {
-                    Paths.Log(e.ToString());if(!login)MessageBox.Show(e.Message,"Smart Boost v0.7.1");
+                    Paths.Log(e.ToString());if(!login)MessageBox.Show(e.Message,"Smart Boost v0.7.2");
                     return 1;
                 }
                 finally { gate.ReleaseMutex(); }

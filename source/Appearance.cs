@@ -57,7 +57,7 @@ namespace OXP3Boost {
                 PaintStartup();
                 Accent(lightButton,!Dark);Accent(darkButton,Dark);
                 lightButton.AccessibleName=ThemeName(false);darkButton.AccessibleName=ThemeName(true);
-                register.BackColor=ActionFill;register.ForeColor=Color.White;register.FlatAppearance.BorderColor=ActionFill;
+                add.BackColor=ActionFill;add.ForeColor=Color.White;add.FlatAppearance.BorderColor=ActionFill;
                 delete.ForeColor=Alert;remove.ForeColor=Alert;
                 tip.BackColor=Surface;tip.ForeColor=Muted;
                 games.Invalidate();Invalidate(true);

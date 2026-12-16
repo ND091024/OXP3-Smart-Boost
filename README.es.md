@@ -4,7 +4,7 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · **Español** · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **v0.7.1 · 2026-12-16**  
+> **v0.7.2 · 2026-12-16**  
 > Smart Boost · 4 CPU profiles · Windows 11 x64 · .NET Framework 4.8
 
 # OXP3 Smart Boost
@@ -17,10 +17,12 @@ Activa el turbo de la CPU al iniciar un juego registrado. Al cerrar el último, 
 > [!WARNING]
 > **La instalación y el uso son responsabilidad de quien instala el programa.** Herramienta no oficial. Guarda una copia de tus datos y ajustes antes de empezar.
 
-**[Descargar · v0.7.1 Setup.exe](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.1/OXP3_Smart_Boost_Setup_v0.7.1.exe)** · [Guía completa · 한국어](README.txt) · [SHA-256](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.1/SHA256SUMS.txt)
+**[Descargar · v0.7.2 Setup.exe](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.2/OXP3_Smart_Boost_Setup_v0.7.2.exe)** · [Guía completa · 한국어](README.txt) · [SHA-256](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.2/SHA256SUMS.txt)
 
 
-Cierra la aplicación y los juegos y ejecuta el instalador. `OXP3_Smart_Boost_Setup_v0.7.1.exe` → **OXP3 Smart Boost** · TDP → OneXConsole
+Cierra la aplicación y los juegos y ejecuta el instalador. `OXP3_Smart_Boost_Setup_v0.7.2.exe` → **OXP3 Smart Boost** · TDP → OneXConsole
+
+Ocultar y Salir están abajo a la derecha en Inicio, Ajustes y Diagnóstico. Durante un juego o prueba se puede programar la salida tras la restauración. Vuelve a abrir la ventana para cancelarla.
 
 **HWiNFO → Sensors → Shared Memory Support → CPU Package**
 
@@ -33,4 +35,4 @@ Cierra la aplicación y los juegos y ejecuta el instalador. `OXP3_Smart_Boost_Se
 
 LP-E 1500 MHz · CPU 2.0 = 2 CPU seconds / second · AC + DC
 
-[Release notes](RELEASE_NOTES_v0.7.1.md) · [SHA-256](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.1/SHA256SUMS.txt) · [Build](source/build.cmd)
+[Release notes](RELEASE_NOTES_v0.7.2.md) · [SHA-256](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.2/SHA256SUMS.txt) · [Build](source/build.cmd)

@@ -45,7 +45,7 @@ namespace OXP3Boost
                     File.Move(file,file+".old");
                 }
                 string head=File.Exists(file)?"":"Version,Run,LocalTime,PID,GameExe,Event,Detail\r\n";
-                string line="0.7.1,"+UsageLog.Run+","+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss",CultureInfo.InvariantCulture)+","+
+                string line="0.7.2,"+UsageLog.Run+","+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss",CultureInfo.InvariantCulture)+","+
                     pid+","+Clean(Path.GetFileName(game??""))+","+Clean(action)+","+Clean(detail);
                 File.AppendAllText(file,head+line+"\r\n",Encoding.UTF8);
             }catch{}

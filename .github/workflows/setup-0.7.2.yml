@@ -1,0 +1,61 @@
+name: Verify OXP3 Smart Boost Setup 0.7.2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/setup-0.7.2.yml', 'setup/**', '**.cs', '**.ps1', '**.manifest', '**.cmd']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and run regression checks
+        shell: cmd
+        run: |
+          call source\build.cmd || exit /b 1
+          python setup/package.py || exit /b 1
+      - name: Check upgrade version and release files
+        shell: pwsh
+        run: |
+          foreach ($file in @("OXP3Boost.local.exe", "out/OXP3_Smart_Boost_Setup_v0.7.2.exe")) {
+            if ([Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $file).Path).Version.ToString() -ne "0.7.2.2") { throw "Unexpected version in $file" }
+          }
+          Get-Content out/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: github.event.before == 'ca1cda34fd121276721213d4ae170fd0ae0af46e'
+        with:
+          name: setup-0.7.2
+          path: |
+            out/OXP3_Smart_Boost_Setup_v0.7.2.exe
+            out/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 2
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    if: github.event.before == 'ca1cda34fd121276721213d4ae170fd0ae0af46e' && github.event.head_commit.message == 'Release OXP3 Smart Boost v0.7.2 Setup' && github.repository == 'ND091024/OXP3-Smart-Boost' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup-0.7.2
+          path: out
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          gh release create v0.7.2 out/OXP3_Smart_Boost_Setup_v0.7.2.exe out/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OXP3 Smart Boost v0.7.2" --notes-file RELEASE_NOTES_v0.7.2.md --latest
+          gh release download v0.7.2 -D "$RUNNER_TEMP/check"
+          gh release view v0.7.2 --json isDraft,isPrerelease,assets,url
+          test "$(gh release view v0.7.2 --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          cmp out/SHA256SUMS.txt "$RUNNER_TEMP/check/SHA256SUMS.txt"
+          (cd "$RUNNER_TEMP/check" && sha256sum -c SHA256SUMS.txt)
+          cmp out/OXP3_Smart_Boost_Setup_v0.7.2.exe "$RUNNER_TEMP/check/OXP3_Smart_Boost_Setup_v0.7.2.exe"

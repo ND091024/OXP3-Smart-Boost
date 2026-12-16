@@ -1,4 +1,8 @@
-﻿63 checks passed.
+﻿v0.7.2 · Windows build and test logs: https://github.com/ND091024/OXP3-Smart-Boost/actions
+Checks includes eight additional exit/restore cases. BuildGate measures policy only.
+
+Historical baseline (v0.7.0, not measurements of v0.7.2)
+63 checks passed.
 24 CPU replay checks passed.
 PASS CPU stages and login handoff present
 PASS boost toggle, failed apply rollback, cancelled switch rollback

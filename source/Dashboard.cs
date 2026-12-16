@@ -9,7 +9,7 @@ namespace OXP3Boost {
     internal sealed partial class MainWindow {
 
         readonly Label selectedGame=new Label(),gameCount=new Label(),tip=new Label(),liveLine=new Readout("live"),details=new Label();
-        readonly Button tools=new Touch(),register=new Touch(),toggle=new Touch(),delete=new Touch();
+        readonly Button tools=new Touch(),toggle=new Touch(),delete=new Touch();
         readonly Button inspect=new Touch(),homeTest=new Touch(),homeRead=new Touch();
         readonly Panel body=new Panel();
         TableLayoutPanel home,options;
@@ -70,13 +70,13 @@ namespace OXP3Boost {
             Font=new Font("Segoe UI",10F);BackColor=Canvas;
             ClientSize=new Size(1024,650);MinimumSize=new Size(800,510);WindowState=FormWindowState.Maximized;
             pageName=L("설정 · 진단|Settings · Tests|設定・診断|设置与诊断|Ajustes · Pruebas|Ajustes · Testes|Optionen · Tests|Options · Tests");
-            var grid=LayoutBox(new float[]{100},13,10,69,8);grid.Padding=new Padding(10,5,10,6);
-            var head=LayoutBox(new float[]{18,21,17,16,11,17},100);
-            Put(head,new Readout("brand"){Text="Smart Boost\r\nOXP3   /   v0.7.1"},0,0);
-            Put(head,startButton,1,0);Put(head,enable,2,0);Put(head,tools,3,0);Put(head,minimize,4,0);
+            var grid=LayoutBox(new float[]{100},12,10,66,12);grid.Padding=new Padding(10,5,10,6);
+            var head=LayoutBox(new float[]{21,22,19,18,20},100);
+            Put(head,new Readout("brand"){Text="Smart Boost\r\nOXP3   /   v0.7.2"},0,0);
+            Put(head,startButton,1,0);Put(head,enable,2,0);Put(head,tools,3,0);
             startButton.Click+=delegate{if(!changingStartup)startup.Checked=!startup.Checked;};
             var themes=LayoutBox(new float[]{50,50},100);
-            Put(head,themes,5,0);Put(themes,lightButton,0,0);Put(themes,darkButton,1,0);
+            Put(head,themes,4,0);Put(themes,lightButton,0,0);Put(themes,darkButton,1,0);
             Bind(lightButton,ThemeName(false),delegate{ChooseTheme(false);});
             Bind(darkButton,ThemeName(true),delegate{ChooseTheme(true);});
             foreach(var b in new[]{lightButton,darkButton}){
@@ -88,14 +88,20 @@ namespace OXP3Boost {
             Put(grid,head,0,0);Put(grid,liveLine,0,1);
             liveLine.BackColor=Ink;liveLine.ForeColor=Color.White;liveLine.Margin=new Padding(4,2,4,5);
             liveLine.Font=new Font("Segoe UI",10F,FontStyle.Bold);
-            Put(grid,body,0,2);Put(grid,notice,0,3);
+            Put(grid,body,0,2);
+            var footer=LayoutBox(new float[]{64,19,17},100);
+            minimize.Tag="hide";quit.Tag="exit";
+            minimize.AccessibleDescription=L("트레이에 유지|Keep in tray|トレイに常駐|保留在托盘|Mantener en bandeja|Manter na bandeja|Im Infobereich behalten|Garder dans la zone de notification");
+            Put(grid,footer,0,3);Put(footer,notice,0,0);Put(footer,minimize,1,0);Put(footer,quit,2,0);
             notice.ForeColor=Muted;notice.Click+=delegate{if(notice.Text.Length>0)MessageBox.Show(this,notice.Text,Text);};
             home=LayoutBox(new float[]{37,63},100);body.Controls.Add(home);
-            var side=LayoutBox(new float[]{52,48},16,84);
+            var side=LayoutBox(new float[]{54,46},13,70,17);
             side.Margin=new Padding(2,3,7,3);side.Padding=new Padding(5);side.Tag="surface";
-            Put(home,side,0,0);Put(side,gameCount,0,0);gameCount.Font=new Font("Segoe UI",11F,FontStyle.Bold);
-            Put(side,register,1,0);Put(side,games,0,1,2);games.BorderStyle=BorderStyle.None;
-            Bind(register,L("＋ 게임 등록|＋ Add game|＋ ゲーム追加|＋ 添加游戏|＋ Añadir|＋ Adicionar|＋ Hinzufügen|＋ Ajouter"),AddMenu);
+            Put(home,side,0,0);Put(side,gameCount,0,0,2);gameCount.Font=new Font("Segoe UI",11F,FontStyle.Bold);
+            Put(side,games,0,1,2);games.BorderStyle=BorderStyle.None;
+            add.Text=L("＋ 실행 중인 게임|＋ Running game|＋ 実行中|＋ 运行中|＋ En ejecución|＋ Em execução|＋ Laufend|＋ En cours");browse.Text=L("＋ EXE 선택|＋ EXE file|＋ EXE 選択|＋ 选择 EXE|＋ Archivo EXE|＋ Arquivo EXE|＋ EXE-Datei|＋ Fichier EXE");
+            browse.Click+=delegate{EditList(AddGame);};
+            Put(side,add,0,2);Put(side,browse,1,2);
             var right=LayoutBox(new float[]{100},16,9,16,9,23,11,16);
             right.Margin=new Padding(6,3,2,3);right.Tag="surface";right.Padding=new Padding(8);
             Put(home,right,1,0);
@@ -133,14 +139,13 @@ namespace OXP3Boost {
             lang.Items.AddRange(AppLang.Names);lang.SelectedIndex=AppLang.Saved;
             lang.SelectionChangeCommitted+=delegate{try{MessageBox.Show(this,AppLang.Save(lang.SelectedIndex),"Language");}catch(Exception ex){ShowError(ex);}};
 
-            Put(options,startup,0,0);Put(options,lang,1,0);Put(options,quit,2,0);
+            Put(options,startup,0,0);Put(options,Heading(L("언어|Language|言語|语言|Idioma|Idioma|Sprache|Langue"),10),1,0);Put(options,lang,2,0);lang.Dock=DockStyle.None;lang.Anchor=AnchorStyles.Left|AnchorStyles.Right;
             var report=new Touch();
             SetButton(inspect,AppLang.T(152,"현재 상태 읽기"),async delegate{await InspectFse();});
             SetButton(cycle,AppLang.T(153,"간편 테스트"),async delegate{await QuickTest();});
-            SetButton(browse,AppLang.T(154,"파일로 EXE 등록…"),delegate{EditList(AddGame);});
             Put(options,history,0,1);Put(options,cycle,1,1);Put(options,inspect,2,1);
             var logs=new Touch();Bind(logs,AppLang.T(110,"로그 열기"),OpenLog);
-            Put(options,logs,0,2);Put(options,browse,1,2);Put(options,report,2,2);
+            Put(options,logs,0,2);Put(options,report,1,2,2);
             report.Text=L("보고서 저장|Export report|レポート保存|导出报告|Exportar informe|Exportar relatório|Bericht speichern|Exporter le rapport");
             report.Click+=async delegate{report.Enabled=false;try{var path=await Task.Run(()=>LocalReport.Create(Paths.DirectoryPath));MessageBox.Show(this,path,report.Text);}catch(Exception ex){ShowError(ex);}finally{if(!report.IsDisposed)report.Enabled=true;}};
             Put(options,summary,0,3,2);Put(options,remove,2,3);
@@ -154,20 +159,9 @@ namespace OXP3Boost {
         }
         void SwitchTools(bool on){
             home.Visible=!on;options.Visible=on;
-            tools.Text=on?L("게임 목록|Games|ゲーム一覧|游戏列表|Juegos|Jogos|Spiele|Jeux"):pageName;
+            tools.Text=on?L("← 게임 목록|← Games|← ゲーム一覧|← 游戏列表|← Juegos|← Jogos|← Spiele|← Jeux"):pageName;
 
             DrawButtons();
-        }
-        void AddMenu(){
-            using(var f=new Form{StartPosition=FormStartPosition.CenterParent,Text=register.Text,ClientSize=new Size(430,155),MinimizeBox=false,MaximizeBox=false,Font=Font}){
-                var g=LayoutBox(new float[]{100},50,50);f.Controls.Add(g);
-                var one=new Touch{Text=add.Text,DialogResult=DialogResult.Yes};
-                var two=new Touch{Text=browse.Text,DialogResult=DialogResult.No};
-                Put(g,one,0,0);Put(g,two,0,1);
-                ColorTree(f,Surface);var r=f.ShowDialog(this);if(!editOK)return;
-                if(r==DialogResult.Yes)EditList(PickGame);
-                if(r==DialogResult.No)EditList(AddGame);
-            }
         }
         bool Confirm(string message){
             return MessageBox.Show(this,message,Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
@@ -191,18 +185,22 @@ namespace OXP3Boost {
             editOK=editable;
             if(!Visible && !settingsOpen)return;
             Accent(enable,settings.Enabled);
+            enable.Text=L("게임 자동 감시|Game monitoring|ゲーム監視|游戏监控|Monitor de juegos|Monitor de jogos|Spielüberwachung|Suivi des jeux")+"\r\n"+(settings.Enabled?L("켜짐|On|オン|开|Sí|Sim|An|Oui"):L("꺼짐|Off|オフ|关|No|Não|Aus|Non"));
+            enable.AccessibleDescription=settings.Enabled?AppLang.T(121,"자동 감시 중지"):AppLang.T(107,"자동 감시 시작");
             string state=settings.Enabled?AppLang.T(112,"감시 중"):AppLang.T(113,"감시 꺼짐");
             gameCount.Text=L("등록 게임|Games|ゲーム|已注册|Juegos|Jogos|Spiele|Jeux")+"  "+games.Items.Count;
             string file=SelectedFile();bool set=file!="",paused=set && !GamePower.For(settings,file).OwnsCpu;
             selectedGame.Text=set?Path.GetFileName(file):EmptyTitle();
             homeTest.Enabled=cycle.Enabled=editable;homeRead.Enabled=inspect.Enabled=!busy && !testActive;
-            tip.Text=adminMissing && !runningSession?L("관리자 권한 권장  ·  Start-Admin.cmd|Run as admin  ·  Start-Admin.cmd|管理者として起動  ·  Start-Admin.cmd|建议以管理员身份启动  ·  Start-Admin.cmd|Ejecuta como administrador  ·  Start-Admin.cmd|Execute como administrador  ·  Start-Admin.cmd|Als Administrator starten  ·  Start-Admin.cmd|Lancer en administrateur  ·  Start-Admin.cmd"):runningSession && !metrics.Temp.HasValue?SensorHelp():ManualHint();
+            tip.Text=adminMissing && !runningSession?L("관리자 권한 권장  ·  OXP3 Smart Boost|Run as admin  ·  OXP3 Smart Boost|管理者として起動  ·  OXP3 Smart Boost|建议以管理员身份启动  ·  OXP3 Smart Boost|Ejecuta como administrador  ·  OXP3 Smart Boost|Execute como administrador  ·  OXP3 Smart Boost|Als Administrator starten  ·  OXP3 Smart Boost|Lancer en administrateur  ·  OXP3 Smart Boost"):runningSession && !metrics.Temp.HasValue?SensorHelp():ManualHint();
             if(runningSession && !testActive && metrics.Temp.HasValue && (metrics.Temp<70 || appliedStage==Stage.Performance)){
                 string text=heat.Demand.HasValue?heat.Demand.Value.ToString("0.00"):"—";
                 tip.Text=L("게임 CPU|Game CPU|ゲーム CPU|游戏 CPU|CPU del juego|CPU do jogo|Spiel-CPU|CPU du jeu")+"  "+text+"   ·   "+StageName(Stage.Performance)+" ≥ 2.0 × 3s   ·   <70°C";
             }
+            if(!set && !adminMissing && !runningSession)tip.Text=AppLang.T(117,"게임 EXE를 등록한 뒤 자동 감시 시작을 누르세요.");
+            if(!editable)gameCount.Text+="  ·  "+L("편집 잠김|Locked|ロック中|已锁定|Bloqueado|Bloqueado|Gesperrt|Verrouillé");
             toggle.Text=EnableLabel(paused);
-            register.Enabled=editable;delete.Enabled=toggle.Enabled=remove.Enabled=editable && set;
+            delete.Enabled=toggle.Enabled=remove.Enabled=editable && set;
             profileCard.Text=!set?EditLabel():paused?Paused():EditLabel()+"\r\n"+TemperatureGuide();
             profileCard.BackColor=set && !paused?Tint:Canvas;
             profileCard.ForeColor=set && !paused?Blue:Muted;
@@ -219,7 +217,7 @@ namespace OXP3Boost {
             liveLine.ForeColor=policy.Pending && !verified?Color.FromArgb(255,199,100):settings.Enabled || verified?Mint:Color.LightGray;
             string title=runningSession?Path.GetFileName(GameScan.Matched):"";
             if(testActive)title=AppLang.T(153,"간편 테스트");
-            liveLine.Text=state+(title!=""?"    /    "+title:"")+"\r\nCPU Boost   "+current;
+            liveLine.Text=(exitRequested?L("종료 대기|Exit pending|終了待ち|等待退出|Salida pendiente|Saída pendente|Beenden ausstehend|Fermeture en attente"):state)+(title!=""?"    /    "+title:"")+"\r\nCPU Boost   "+current;
             details.Text=startupInfo+"\r\n"+(runningSession?metrics.Status+" "+Temp():"")+"\r\n"+UsageLog.Last;
         }
     }
