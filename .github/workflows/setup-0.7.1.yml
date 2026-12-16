@@ -18,7 +18,7 @@ jobs:
           call source\build.cmd || exit /b 1
           python setup/package.py || exit /b 1
       - uses: actions/upload-artifact@v4
-        if: github.event.before == '166ebdb694e6b35509bafc98194fab276c90ef58'
+        if: github.event.before == '393e1b0da9d9c54817d91e771fee1c23a593a780'
         with:
           name: setup-0.7.1
           path: |
@@ -29,7 +29,7 @@ jobs:
   release:
     needs: verify
     runs-on: ubuntu-latest
-    if: github.event.before == '166ebdb694e6b35509bafc98194fab276c90ef58' && github.event.head_commit.message == 'Release OXP3 Smart Boost v0.7.1 Setup' && github.repository == 'ND091024/OXP3-Smart-Boost' && github.ref == 'refs/heads/main'
+    if: github.event.before == '393e1b0da9d9c54817d91e771fee1c23a593a780' && github.event.head_commit.message == 'Release OXP3 Smart Boost v0.7.1 Setup' && github.repository == 'ND091024/OXP3-Smart-Boost' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     steps:
