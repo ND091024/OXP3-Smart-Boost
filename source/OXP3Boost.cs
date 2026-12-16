@@ -13,7 +13,7 @@ using System.Xml.Serialization;
 
 using Microsoft.Win32;
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-[assembly: System.Reflection.AssemblyVersion("0.7.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.7.1.0")]
 
 namespace OXP3Boost
 {
@@ -426,7 +426,7 @@ namespace OXP3Boost
         internal static string Startup(bool enabled)
         {
             LoginTask.Configure(LoginTask.Installed,enabled);
-            if(LoginTask.Registered()!=enabled)throw new IOException("v0.7.0 · Task Scheduler");
+            if(LoginTask.Registered()!=enabled)throw new IOException("v0.7.1 · Task Scheduler");
             return enabled?AppLang.T(89,"로그인 예약 확인")+" · ADMIN":AppLang.T(90,"자동 시작 꺼짐");
         }
         internal static string CheckStartup(bool enabled){
@@ -683,8 +683,8 @@ namespace OXP3Boost
                     return;
                 }
                 if(startup.Checked && MessageBox.Show(this,
-                    L("관리자 권한으로 로그인 시 자동 시작할까요? Program Files에 v0.7.0를 복사하고 기존 0.6.4 및 TEST08·09·10·11·12·13·14·15·16 로그인 작업은 해제할 때까지 일시 중지합니다.|Start elevated at sign-in? Copies v0.7.0 to Program Files and pauses 0.6.4, TEST08, TEST09, TEST10, TEST11, TEST12, TEST13, TEST14, TEST15 and TEST16 logon tasks until disabled.|ログイン時に管理者として起動しますか？Program Files にコピーし、解除まで 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 のタスクを停止します。|登录时以管理员身份启动？复制到 Program Files，关闭前暂停 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 任务。|¿Iniciar como administrador? Se copiará a Program Files y se pausará la tarea 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 hasta desactivar.|Iniciar como administrador? Copia para Program Files e pausa a tarefa 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 até desativar.|Beim Anmelden mit Adminrechten starten? Kopie in Program Files. Aufgabe 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 wird bis zum Abschalten pausiert.|Démarrer en administrateur à la connexion ? Copie dans Program Files et suspend la tâche 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 jusqu’à désactivation."),
-                    "Smart Boost v0.7.0",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){startup.Checked=prior;return;}
+                    L("관리자 권한으로 로그인 시 자동 시작할까요? Program Files에 v0.7.1를 복사하고 기존 0.6.4 및 TEST08·09·10·11·12·13·14·15·16 로그인 작업은 해제할 때까지 일시 중지합니다.|Start elevated at sign-in? Copies v0.7.1 to Program Files and pauses 0.6.4, TEST08, TEST09, TEST10, TEST11, TEST12, TEST13, TEST14, TEST15 and TEST16 logon tasks until disabled.|ログイン時に管理者として起動しますか？Program Files にコピーし、解除まで 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 のタスクを停止します。|登录时以管理员身份启动？复制到 Program Files，关闭前暂停 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 任务。|¿Iniciar como administrador? Se copiará a Program Files y se pausará la tarea 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 hasta desactivar.|Iniciar como administrador? Copia para Program Files e pausa a tarefa 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 até desativar.|Beim Anmelden mit Adminrechten starten? Kopie in Program Files. Aufgabe 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 wird bis zum Abschalten pausiert.|Démarrer en administrateur à la connexion ? Copie dans Program Files et suspend la tâche 0.6.4 / TEST08 / TEST09 / TEST10 / TEST11 / TEST12 / TEST13 / TEST14 / TEST15 / TEST16 jusqu’à désactivation."),
+                    "Smart Boost v0.7.1",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){startup.Checked=prior;return;}
                 string info = Instance.Startup(startup.Checked);
                 settings.StartAtLogin = startup.Checked;BootLog.Add("LOGIN SET",0,"",startup.Checked?"ON":"OFF");
                 Paths.Save(settings);
@@ -705,7 +705,7 @@ namespace OXP3Boost
             settingsOpen=origin!="LOGIN"; settings = data;Dark=data.BlackTheme;
             launchInfo = origin;
             policy = new WatchPolicy(data.PendingOff);
-            Text = "OXP3 Smart Boost 0.7.0";
+            Text = "OXP3 Smart Boost 0.7.1";
             try{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;}catch{Icon=SystemIcons.Application;}
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 10F);
@@ -756,7 +756,7 @@ namespace OXP3Boost
             poll.Tick += async delegate { UsageLog.Poll();if(Paths.Pending)Paths.Retry(settings);ConsumeOpenRequest(); await CheckGames(); };
             
             poll.Start();
-            Paths.Log("v0.7.0 " + launchInfo + " · " + startupInfo + " · " +
+            Paths.Log("v0.7.1 " + launchInfo + " · " + startupInfo + " · " +
                 (settings.Enabled ? AppLang.T(112,"감시 중") : AppLang.T(113,"감시 꺼짐")) + AppLang.T(114," · 등록 ") + settings.Games.Count);
             EventLine(launchInfo + " · " + startupInfo);
             try{
@@ -1373,7 +1373,7 @@ namespace OXP3Boost
             }
             bool login=args.Contains(LoginTask.Argument);
             if(login && (!Native.Same(Application.ExecutablePath,LoginTask.Installed) || !Device.Admin()))return 1;
-            string origin=login?"LOGIN":"v0.7.0";
+            string origin=login?"LOGIN":"v0.7.1";
             using (var gate = new Mutex(false, "Local\\OXP3Boost-25BB67E8"))
             {
 
@@ -1407,7 +1407,7 @@ namespace OXP3Boost
                 }
                 catch (Exception e)
                 {
-                    Paths.Log(e.ToString());if(!login)MessageBox.Show(e.Message,"Smart Boost v0.7.0");
+                    Paths.Log(e.ToString());if(!login)MessageBox.Show(e.Message,"Smart Boost v0.7.1");
                     return 1;
                 }
                 finally { gate.ReleaseMutex(); }

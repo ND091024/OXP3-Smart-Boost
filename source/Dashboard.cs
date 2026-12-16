@@ -72,7 +72,7 @@ namespace OXP3Boost {
             pageName=L("설정 · 진단|Settings · Tests|設定・診断|设置与诊断|Ajustes · Pruebas|Ajustes · Testes|Optionen · Tests|Options · Tests");
             var grid=LayoutBox(new float[]{100},13,10,69,8);grid.Padding=new Padding(10,5,10,6);
             var head=LayoutBox(new float[]{18,21,17,16,11,17},100);
-            Put(head,new Readout("brand"){Text="Smart Boost\r\nOXP3   /   v0.7.0"},0,0);
+            Put(head,new Readout("brand"){Text="Smart Boost\r\nOXP3   /   v0.7.1"},0,0);
             Put(head,startButton,1,0);Put(head,enable,2,0);Put(head,tools,3,0);Put(head,minimize,4,0);
             startButton.Click+=delegate{if(!changingStartup)startup.Checked=!startup.Checked;};
             var themes=LayoutBox(new float[]{50,50},100);

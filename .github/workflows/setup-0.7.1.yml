@@ -1,0 +1,51 @@
+name: Verify OXP3 Smart Boost Setup 0.7.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/setup-0.7.1.yml', 'setup/**', '**.cs', '**.ps1', '**.manifest', '**.cmd']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and run regression checks
+        shell: cmd
+        run: |
+          call source\build.cmd || exit /b 1
+          python setup/package.py || exit /b 1
+      - uses: actions/upload-artifact@v4
+        if: github.event.before == '166ebdb694e6b35509bafc98194fab276c90ef58'
+        with:
+          name: setup-0.7.1
+          path: |
+            out/OXP3_Smart_Boost_Setup_v0.7.1.exe
+            out/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 2
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    if: github.event.before == '166ebdb694e6b35509bafc98194fab276c90ef58' && github.event.head_commit.message == 'Release OXP3 Smart Boost v0.7.1 Setup' && github.repository == 'ND091024/OXP3-Smart-Boost' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup-0.7.1
+          path: out
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          gh release create v0.7.1 out/OXP3_Smart_Boost_Setup_v0.7.1.exe out/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OXP3 Smart Boost v0.7.1" --notes-file RELEASE_NOTES_v0.7.1.md --latest
+          gh release download v0.7.1 -D "$RUNNER_TEMP/check"
+          (cd "$RUNNER_TEMP/check" && sha256sum -c SHA256SUMS.txt)
+          cmp out/OXP3_Smart_Boost_Setup_v0.7.1.exe "$RUNNER_TEMP/check/OXP3_Smart_Boost_Setup_v0.7.1.exe"

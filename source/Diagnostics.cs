@@ -211,7 +211,7 @@ namespace OXP3Boost
                 string dir=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                 if(String.IsNullOrWhiteSpace(dir))throw new IOException(AppLang.T(50,"문서 폴더를 확인할 수 없습니다."));
                 string file="OXP3-Diag-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".txt";
-                var sb=new StringBuilder("OXP3 Smart Boost 0.7.0 · "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                var sb=new StringBuilder("OXP3 Smart Boost 0.7.1 · "+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
                 sb.AppendLine().AppendLine(heading.Text).AppendLine(caption.Text);
                 if(sessionStart!=DateTime.MinValue)sb.AppendLine(AppLang.T(51,"측정 구간 시작 ")+sessionStart.ToString("yyyy-MM-dd HH:mm:ss"));
                 if(segmentCaps!="")sb.AppendLine(AppLang.T(52,"게임 중 Smart 상한 ")+segmentCaps);

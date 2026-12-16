@@ -4,7 +4,7 @@
 
 [한국어](README.md) · [English](README.en.md) · **日本語** · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **v0.7.0 · 2026-12-15**  
+> **v0.7.1 · 2026-12-16**  
 > Smart Boost · 4 CPU profiles · Windows 11 x64 · .NET Framework 4.8
 
 # OXP3 Smart Boost
@@ -17,10 +17,10 @@
 > [!WARNING]
 > **インストールと使用はご自身の責任で行ってください。** 非公式ツールです。事前にデータと設定をバックアップしてください。
 
-**[ダウンロード · v0.7.0 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.0/OXP3-Smart-Boost-v0.7.0.zip)** · [詳細ガイド · 한국어](README.txt)
+**[ダウンロード · v0.7.1 Setup.exe](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.1/OXP3_Smart_Boost_Setup_v0.7.1.exe)** · [詳細ガイド · 한국어](README.txt) · [SHA-256](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.1/SHA256SUMS.txt)
 
 
-ゲームと旧版を終了し、新しいフォルダーに展開して Start-Admin.cmd を実行します。ゲームの EXE を登録し、監視を有効にします。自動起動は再設定してください。Full はスマートに移行します。電力は OneXConsole で設定します。
+アプリとゲームを終了し、インストーラーを実行してください。 `OXP3_Smart_Boost_Setup_v0.7.1.exe` → **OXP3 Smart Boost** · TDP → OneXConsole
 
 **HWiNFO → Sensors → Shared Memory Support → CPU Package**
 
@@ -33,4 +33,4 @@
 
 LP-E 1500 MHz · CPU 2.0 = 2 CPU seconds / second · AC + DC
 
-[Release notes](RELEASE_NOTES_v0.7.0.md) · [SHA-256](downloads/SHA256SUMS.txt) · [Build](source/build.cmd)
+[Release notes](RELEASE_NOTES_v0.7.1.md) · [SHA-256](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.1/SHA256SUMS.txt) · [Build](source/build.cmd)

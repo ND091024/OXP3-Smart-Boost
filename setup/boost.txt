@@ -1,0 +1,26 @@
+ static void Shortcut(string target){
+  var desktop=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+  dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
+  dynamic link=shell.CreateShortcut(Path.Combine(desktop,"OXP3 Smart Boost.lnk"));
+  link.TargetPath=target;link.WorkingDirectory=Root;link.IconLocation=target+",0";link.Save();
+ }
+ static void Install(string dir){
+  using(var gate=new Mutex(false,@"Local\OXP3Boost-25BB67E8")){
+   try{if(!gate.WaitOne(0))throw new IOException(L("@HINT@"));}catch(AbandonedMutexException){}
+   try{
+    Directory.CreateDirectory(Root);
+    if((File.GetAttributes(Root)&FileAttributes.ReparsePoint)!=0)throw new IOException(Root);
+    var file=Path.Combine(Root,"OXP3Boost.exe");
+    var next=Path.Combine(dir,"OXP3Boost.exe");
+    var backup=Path.Combine(Root,"OXP3Boost.previous."+Guid.NewGuid().ToString("N"));
+    bool prior=File.Exists(file);
+    if(prior && ((File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0 || AssemblyName.GetAssemblyName(file).Version>AssemblyName.GetAssemblyName(next).Version))throw new IOException(file);
+    string expected;using(var f=File.OpenRead(next))expected=Hash(f);
+    if(prior)File.Replace(next,file,backup);else File.Move(next,file);
+    try{using(var f=File.OpenRead(file))if(Hash(f)!=expected)throw new IOException(file);}
+    catch{if(prior)File.Replace(backup,file,null);else File.Delete(file);throw;}
+    if(prior)try{File.Delete(backup);}catch{}
+    try{Shortcut(file);}catch(Exception e){MessageBox.Show(file+"\n"+e.Message,Title);}
+   }finally{gate.ReleaseMutex();}
+  }
+ }

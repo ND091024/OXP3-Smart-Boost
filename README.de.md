@@ -4,7 +4,7 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · **Deutsch** · [Français](README.fr.md)
 
-> **v0.7.0 · 2026-12-15**  
+> **v0.7.1 · 2026-12-16**  
 > Smart Boost · 4 CPU profiles · Windows 11 x64 · .NET Framework 4.8
 
 # OXP3 Smart Boost
@@ -17,10 +17,10 @@ Aktiviert den CPU-Boost für registrierte Spiele. Nach dem letzten Spiel schalte
 > [!WARNING]
 > **Installation und Nutzung erfolgen auf eigene Verantwortung.** Inoffizielles Hilfsprogramm. Sichern Sie zuerst Ihre Daten und Einstellungen.
 
-**[Download · v0.7.0 ZIP](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.0/OXP3-Smart-Boost-v0.7.0.zip)** · [Ausführliche Anleitung · 한국어](README.txt)
+**[Download · v0.7.1 Setup.exe](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.1/OXP3_Smart_Boost_Setup_v0.7.1.exe)** · [Ausführliche Anleitung · 한국어](README.txt) · [SHA-256](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.1/SHA256SUMS.txt)
 
 
-Spiele und alte Version beenden. In einen neuen Ordner entpacken und Start-Admin.cmd ausführen. Spiel-EXE registrieren, Überwachung einschalten und bei Bedarf Autostart erneut aktivieren. Full wechselt zu Smart. Leistung in OneXConsole einstellen.
+App und Spiele schließen und das Installationsprogramm starten. `OXP3_Smart_Boost_Setup_v0.7.1.exe` → **OXP3 Smart Boost** · TDP → OneXConsole
 
 **HWiNFO → Sensors → Shared Memory Support → CPU Package**
 
@@ -33,4 +33,4 @@ Spiele und alte Version beenden. In einen neuen Ordner entpacken und Start-Admin
 
 LP-E 1500 MHz · CPU 2.0 = 2 CPU seconds / second · AC + DC
 
-[Release notes](RELEASE_NOTES_v0.7.0.md) · [SHA-256](downloads/SHA256SUMS.txt) · [Build](source/build.cmd)
+[Release notes](RELEASE_NOTES_v0.7.1.md) · [SHA-256](https://github.com/ND091024/OXP3-Smart-Boost/releases/download/v0.7.1/SHA256SUMS.txt) · [Build](source/build.cmd)
